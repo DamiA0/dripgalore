@@ -28,11 +28,18 @@ interface Props {
 }
 
 export default function ProductImage({ product, colour }: Props) {
-  if (product.image) {
-    return <img src={product.image} alt={product.name} loading="lazy" className="product-img" />;
+  const chosen = colour ?? product.colours[0];
+  const c = COLOURS[chosen] ?? COLOURS.black;
+  const src = product.photos[chosen] ?? product.photos.default;
+
+  // Real photo if there is one
+  if (src) {
+    return (
+      <img src={src} alt={`${product.name} in ${c.name}`} loading="lazy" className="product-img" />
+    );
   }
 
-  const c = COLOURS[colour ?? product.colours[0]];
+  // Otherwise a coloured silhouette
   return (
     <div className="product-img placeholder-img" role="img" aria-label={`${product.name} in ${c.name}`}>
       <svg viewBox="0 0 100 100" aria-hidden="true">
