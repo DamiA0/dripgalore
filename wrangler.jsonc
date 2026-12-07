@@ -2,6 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "dripgalore",
   "compatibility_date": "2026-11-25",
+  "compatibility_flags": ["nodejs_compat"],
   "main": "./worker/index.ts",
   "upload_source_maps": true,
   "observability": { "enabled": true },

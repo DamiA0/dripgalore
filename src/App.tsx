@@ -12,6 +12,7 @@ import CheckoutPage from "./pages/CheckoutPage";
 import HelpLauncher from "./components/HelpLauncher";
 import HelpPage from "./pages/HelpPage";
 import { AboutPage, AccountPage, CreditsPage, PrivacyPage } from "./pages/InfoPages";
+import CheckoutSuccess from "./pages/CheckoutSuccess";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
           <Route path="/basket" element={<BasketPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/checkout/success" element={<CheckoutSuccess />} />
           <Route path="/help" element={<HelpPage />} />
           <Route path="/help/:topic" element={<HelpPage />} />
           <Route path="/about" element={<AboutPage />} />

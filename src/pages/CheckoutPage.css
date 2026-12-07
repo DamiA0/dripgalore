@@ -1,0 +1,50 @@
+.checkout { padding: 2rem 0 3rem; }
+.checkout-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 2.5rem;
+  align-items: start; margin-top: 1.5rem;
+}
+
+/* Test card box */
+.test-card {
+  border: 2px dashed var(--ink); border-radius: var(--radius); padding: 1.5rem;
+  display: flex; flex-direction: column; gap: .9rem;
+}
+.test-card h2, .checkout-summary h2 { font-size: 1.1rem; font-weight: 800; text-transform: uppercase; }
+.test-card dl { display: grid; grid-template-columns: auto 1fr; gap: .45rem 1.25rem; }
+.test-card dt { color: var(--muted); }
+.test-card dd { font-weight: 700; }
+.test-note { font-size: .9rem; color: var(--muted); }
+
+/* Summary */
+.checkout-summary {
+  background: var(--soft); border-radius: var(--radius); padding: 1.5rem;
+  display: flex; flex-direction: column; gap: 1rem;
+  position: sticky; top: calc(var(--header-h) + 1.5rem);
+}
+.checkout-items { display: grid; gap: .6rem; font-size: .92rem; }
+.checkout-items li { display: flex; justify-content: space-between; gap: 1rem; }
+.checkout-totals div { display: flex; justify-content: space-between; padding: .25rem 0; }
+.checkout-totals .total {
+  border-top: 1px solid #d6d6d0; margin-top: .4rem; padding-top: .7rem;
+  font-weight: 800; font-size: 1.15rem;
+}
+.pay-btn { width: 100%; }
+.pay-btn:disabled { opacity: .6; cursor: wait; transform: none; }
+.checkout-error { color: #d92d20; font-weight: 600; }
+.back-link { font-size: .9rem; text-decoration: underline; }
+
+/* Success page */
+.success { max-width: 640px; padding: 3rem 0; }
+.success-badge {
+  display: inline-flex; background: var(--accent); color: var(--accent-ink);
+  font-weight: 800; padding: .4rem .9rem; border-radius: 999px; margin-bottom: 1rem;
+}
+.order-id { color: var(--muted); margin: .5rem 0 1.5rem; }
+.success-box { background: var(--soft); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.25rem; }
+.success .checkout-items { margin-bottom: 1rem; }
+.success .test-note { margin-bottom: 1.5rem; }
+
+@media (max-width: 900px) {
+  .checkout-layout { grid-template-columns: 1fr; }
+  .checkout-summary { position: static; }
+}
