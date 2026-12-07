@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import DemoBanner from "./components/DemoBanner";
+import AppStatus from "./components/AppStatus";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
@@ -28,6 +29,7 @@ export default function App() {
       <ScrollToTop />
       <a className="skip-link" href="#main">Skip to content</a>
       <DemoBanner />
+      <AppStatus />
       <Header />
       <main id="main">
         <Routes>
@@ -36,7 +38,6 @@ export default function App() {
           <Route path="/shop/:gender" element={<Shop />} />
           <Route path="/shop/:gender/:category" element={<Shop />} />
           <Route path="/product/:slug" element={<ProductPage />} />
-          <Route path="*" element={<NotFound />} />
           <Route path="/basket" element={<BasketPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/checkout/success" element={<CheckoutSuccess />} />
@@ -46,6 +47,7 @@ export default function App() {
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/credits" element={<CreditsPage />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <Footer />

@@ -5,14 +5,23 @@ import { SECTIONS } from "../data/navigation";
 import { BagIcon, CloseIcon, MenuIcon, SearchIcon, UserIcon } from "./Icons";
 import { useBasket } from "../context/BasketContext";
 import "./Header.css";
+import { useInstallPrompt } from "../hooks/useInstallPrompt";
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { count: basketCount } = useBasket();
+  const { canInstall, install } = useInstallPrompt();
 
   return (
     <header className="site-header">
       <div className="header-inner container">
+        
+        {canInstall && (
+            <button type="button" className="install-btn" onClick={install}>
+              Install app
+            </button>
+          )}
+
         <button
           className="icon-btn menu-toggle"
           aria-label={menuOpen ? "Close menu" : "Open menu"}

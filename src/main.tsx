@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { ProductsProvider } from "./context/ProductsContext";
 import { BasketProvider } from "./context/BasketContext";
+import { registerServiceWorker } from "./pwa";
 import "./index.css";
 
 createRoot(document.getElementById("root")!).render(
@@ -17,3 +18,5 @@ createRoot(document.getElementById("root")!).render(
     </BrowserRouter>
   </StrictMode>
 );
+
+registerServiceWorker();
