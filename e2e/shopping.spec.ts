@@ -1,0 +1,84 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// On small screens the filters are in a slide-out panel behind a "Filters" button
+async function openFiltersIfHidden(page: Page) {
+  const toggle = page.getByRole("button", { name: /^Filters/ });
+  if (await toggle.isVisible()) await toggle.click();
+}
+
+async function closeFiltersIfOpen(page: Page) {
+  const show = page.getByRole("button", { name: /^Show \d+ results$/ });
+  if (await show.isVisible()) await show.click();
+}
+
+test("browse, filter, add to basket and reach Stripe checkout", async ({ page }) => {
+  // Stripe needs a secret key we don't have in CI, so fake the back end's reply and
+  // Stripe's page. We still check exactly what the browser sends to /api/checkout.
+  let checkoutBody: { items: Record<string, unknown>[] } | undefined;
+  await page.route("**/api/checkout", async (route) => {
+    checkoutBody = route.request().postDataJSON();
+    await route.fulfill({ json: { url: "https://checkout.stripe.com/c/pay/cs_test_e2e" } });
+  });
+  await page.route("https://checkout.stripe.com/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<h1>Fake Stripe checkout</h1>" })
+  );
+
+  // 1. Browse men's clothing
+  await page.goto("/shop/men");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator(".card-title a").first()).toBeVisible();
+
+  // 2. Filter by size M: the filter should be saved in the web address
+  await openFiltersIfHidden(page);
+  const filters = page.getByRole("complementary", { name: "Filters" });
+  await filters.getByRole("group", { name: "Size" }).getByText("M", { exact: true }).click();
+  await expect(page).toHaveURL(/[?&]size=M(&|$)/);
+  await closeFiltersIfOpen(page);
+
+  // 3. Open the first product
+  const firstCard = page.locator(".card-title a").first();
+  const name = (await firstCard.textContent())!.trim();
+  await firstCard.click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+
+  // 4. Adding without a size shows an error; choosing a size fixes it
+  const addButton = page.getByRole("button", { name: /^Add to basket/ });
+  await addButton.click();
+  await expect(page.getByRole("alert")).toHaveText("Please choose a size.");
+  await page.getByRole("group", { name: /^Size/ }).getByText("M", { exact: true }).click();
+  await addButton.click();
+  await expect(page.getByRole("status").filter({ hasText: "Added to basket" })).toBeVisible();
+
+  // 5. The basket shows the item with the chosen size
+  await page.getByRole("link", { name: "View basket" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Basket (1 item)");
+  await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+  await expect(page.getByText(/Size M$/)).toBeVisible();
+
+  // 6. Checkout clearly says it's a demo, then hands over to Stripe
+  await page.getByRole("link", { name: "Checkout (demo)" }).click();
+  await expect(page.getByText(/test mode/).first()).toBeVisible();
+  await page.getByRole("button", { name: /with Stripe \(test\)$/ }).click();
+  await expect(page).toHaveURL(/^https:\/\/checkout\.stripe\.com\//);
+
+  // The browser only sends what was chosen, never prices: the Worker looks those up in D1
+  expect(checkoutBody?.items).toHaveLength(1);
+  expect(checkoutBody?.items[0]).toMatchObject({ size: "M", qty: 1 });
+  expect(Object.keys(checkoutBody!.items[0]).sort()).toEqual(["colour", "productId", "qty", "size"]);
+});
+
+test("the basket is remembered after a page reload", async ({ page }) => {
+  await page.goto("/product/men-heavyweight-logo-hoodie");
+  await page.getByRole("group", { name: /^Size/ }).getByText("L", { exact: true }).click();
+  await page.getByRole("button", { name: /^Add to basket/ }).click();
+  await page.goto("/basket");
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Basket (1 item)");
+});
+
+test("every page says it's a demo store", async ({ page }) => {
+  for (const path of ["/", "/shop/women", "/product/men-heavyweight-logo-hoodie", "/basket", "/help"]) {
+    await page.goto(path);
+    await expect(page.getByRole("note")).toContainText("Demo store");
+  }
+});
