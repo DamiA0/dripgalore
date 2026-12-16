@@ -1,0 +1,99 @@
+# DripGalore: project brief for Claude Code
+
+## What this is
+DripGalore is a **demo** streetwear e-commerce site built by Solomon Adepoju as a full-stack
+portfolio project for UK junior full-stack developer roles. Nothing is really for sale.
+- Live: https://dripgalore.fsdportfolio.com
+- Repo: github.com/DamiA0/dripgalore (branch: main)
+- Featured on the portfolio site https://fsdportfolio.com (separate repo: DamiA0/FSDPortfolio)
+
+## Working agreement (important)
+- Explain what you plan to do and **wait for my approval** before: editing or creating files,
+  installing packages, running D1 migrations (especially `--remote`), setting secrets,
+  committing, pushing or deploying.
+- Before suggesting a push, run `npm run typecheck`, `npm test` and `npm run build`. Cloudflare's
+  build fails on TypeScript errors that `npm run dev` ignores.
+- Explain changes in plain English. I'm learning, so say *why*, not just *what*.
+- Everything must stay **free**: Cloudflare Workers Free plan only (never Workers Paid), Stripe
+  **test mode only**, no paid services or APIs, no card on any account.
+- British English in all user-facing text.
+
+## Environment
+- Windows + PowerShell, VS Code. Project folder: C:\DripgaloreLTD\dripgalore
+- Python is run with `py`, not `python`.
+- Node 22+. Local secrets live in `.dev.vars` (git-ignored). Production secrets are set with
+  `npx wrangler secret put NAME`.
+
+## Stack
+- Front end: Vite + React 19 + TypeScript, react-router-dom (declarative routes in src/App.tsx)
+- Back end: one Cloudflare Worker (worker/index.ts) serving /api/*, via @cloudflare/vite-plugin
+- Database: Cloudflare D1 `dripgalore` (binding `DB`), SQL migrations in /migrations
+- AI help: Workers AI (binding `AI`, model @cf/meta/llama-3.1-8b-instruct-fp8-fast), with
+  scripted answers first and AI only as fallback (src/utils/help.ts)
+- Payments: Stripe Checkout in TEST mode (secrets STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET;
+  code refuses to run without an sk_test_ key)
+- PWA: hand-written service worker public/sw.js + public/manifest.webmanifest
+  (bump VERSION in sw.js whenever sw.js changes)
+- Hosting: Cloudflare Workers static assets + custom domain; auto-deploys on push to main
+  (Workers Builds: `npm run build` then `npx wrangler deploy`)
+
+## Key conventions
+- All prices are integers in **pence** (4500 = £45.00). Format with formatPrice().
+- Products live in D1. The front end loads them once from GET /api/products via
+  src/context/ProductsContext.tsx (useProducts()).
+- **Never trust prices or product details sent by the browser.** The Worker re-reads them from D1
+  (checkout re-prices everything server-side).
+- Product photos: src/assets/products/<slug>.webp or <slug>--<colour>.webp, found automatically
+  by import.meta.glob in src/data/products.ts. Raw photos go in raw-photos/ (git-ignored) and are
+  converted with `py scripts/optimise_photos.py`. Credits go in src/data/credits.ts.
+- Basket: src/context/BasketContext.tsx (useReducer + localStorage key "dg-basket").
+- Filters, sort and page live in the URL query string (src/utils/catalogue.ts).
+- The site must always clearly say it's a demo (DemoBanner, checkout text, Stripe description).
+
+## API endpoints (worker/index.ts)
+- GET  /api/health
+- GET  /api/products, GET /api/products/:slug
+- POST /api/ask: { question, productId? } -> AI answer (product facts looked up in D1)
+- POST /api/checkout: { items[] } -> creates pending order in D1 + Stripe Checkout session URL
+- GET  /api/checkout/session?session_id=: order for the confirmation page (marks paid if Stripe says paid)
+- POST /api/stripe-webhook: checkout.session.completed -> order status 'paid_test'
+
+## Database tables
+products, orders (status: pending -> paid_test), order_items. See migrations/0001_init.sql.
+
+## Progress
+DONE:
+- Phase 0–1: Vite/React/TS setup, branding (logo, colours), header/footer/home, demo banner
+- Phase 2: product listing with filters, sort, pagination, 1/2/3/4 grid toggle, product photos
+- Phase 3–4: product page, basket state, basket page with delivery/free-delivery logic
+- Phase 5: help centre, size guide, scripted help drawer
+- Phase 6: Cloudflare Worker back end, deploy, custom domain, GitHub auto-deploy, Workers AI help
+- Phase 7: D1 database (products API) + Stripe test checkout, orders, webhook
+- Phase 8: PWA (manifest, service worker, offline banner, install button, update prompt)
+
+NEXT, starting here:
+
+### Phase 9: Tests and CI
+- Vitest + React Testing Library + jsdom; separate vitest.config.ts (no Cloudflare plugin)
+- Unit tests: catalogue (readFilters, filterProducts, sortProducts, paginate, formatPrice),
+  basket (basketLines, basketTotals), help (scriptedMatch), BasketContext, GridToggle component
+- Scripts: "test": "vitest run", "test:watch": "vitest", "typecheck": "tsc -b"
+- GitHub Actions .github/workflows/ci.yml: npm ci -> typecheck -> test -> build on push/PR
+- Optional stretch: Playwright end-to-end test (browse -> filter -> add to basket -> reach Stripe)
+  plus an axe accessibility check
+
+### Phase 10: Admin area and hardening
+- Admin sign-in with Clerk (free Hobby plan): /admin page in React, protected
+- Worker verifies the Clerk session JWT and allow-lists my email for /api/admin/*
+- Admin features: list/create/edit products (price, sale price, new flag), hide via `active = 0`,
+  view orders with their items
+- Protect /api/ask: Cloudflare Turnstile + per-IP and global daily caps (e.g. a D1 ai_usage table)
+- Optional 10b: customer accounts with Clerk (sign up/in, order history linked to user id)
+
+### Phase 11: Presentation
+- README: CI badge, screenshots/GIF, why I built it, features, stack, Mermaid architecture
+  diagram, local setup, test commands, key decisions and trade-offs (e.g. D1 vs Supabase,
+  Workers AI vs Gemini free tier in the UK, server-side pricing), known limitations, next steps
+- Lighthouse scores (aim 90+ mobile); fill in photo credits
+- Add DripGalore as a project card on fsdportfolio.com (FSDPortfolio repo, data.js: title, summary,
+  problem, built, learned, stack, live link, code link) plus a short case study
