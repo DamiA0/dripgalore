@@ -11,7 +11,8 @@ portfolio project for UK junior full-stack developer roles. Nothing is really fo
 - Explain what you plan to do and **wait for my approval** before: editing or creating files,
   installing packages, running D1 migrations (especially `--remote`), setting secrets,
   committing, pushing or deploying.
-- Before suggesting a push, run `npm run typecheck`, `npm test` and `npm run build`. Cloudflare's
+- Before suggesting a push, run `npm run typecheck`, `npm test` and `npm run build`
+  (and `npm run test:e2e` if pages or the API changed). Cloudflare's
   build fails on TypeScript errors that `npm run dev` ignores.
 - Explain changes in plain English. I'm learning, so say *why*, not just *what*.
 - Everything must stay **free**: Cloudflare Workers Free plan only (never Workers Paid), Stripe
@@ -70,17 +71,19 @@ DONE:
 - Phase 6: Cloudflare Worker back end, deploy, custom domain, GitHub auto-deploy, Workers AI help
 - Phase 7: D1 database (products API) + Stripe test checkout, orders, webhook
 - Phase 8: PWA (manifest, service worker, offline banner, install button, update prompt)
+- Phase 9: Tests and CI
+  - Vitest + React Testing Library + jsdom unit tests (`npm test`), files next to the code as
+    *.test.ts(x); shared fixtures in src/test/fixtures.ts; separate vitest.config.ts
+  - Playwright end-to-end + axe WCAG 2.1 AA tests in e2e/ (`npm run test:e2e`), desktop + mobile.
+    Locally uses Microsoft Edge (no browser download). /api/checkout and Stripe are mocked.
+    The test server sets DG_E2E=1, which turns off remote bindings in vite.config.ts so no
+    Cloudflare login is needed (Workers AI then falls back to scripted answers)
+  - GitHub Actions .github/workflows/ci.yml: job "check" (typecheck, unit tests, build) and job
+    "e2e" (local D1 migrations, Playwright Chromium) on every push/PR to main
+  - Dependency note: allowScripts in package.json pins workerd/esbuild versions; after updating
+    wrangler run `npm install-scripts approve workerd`
 
 NEXT, starting here:
-
-### Phase 9: Tests and CI
-- Vitest + React Testing Library + jsdom; separate vitest.config.ts (no Cloudflare plugin)
-- Unit tests: catalogue (readFilters, filterProducts, sortProducts, paginate, formatPrice),
-  basket (basketLines, basketTotals), help (scriptedMatch), BasketContext, GridToggle component
-- Scripts: "test": "vitest run", "test:watch": "vitest", "typecheck": "tsc -b"
-- GitHub Actions .github/workflows/ci.yml: npm ci -> typecheck -> test -> build on push/PR
-- Optional stretch: Playwright end-to-end test (browse -> filter -> add to basket -> reach Stripe)
-  plus an axe accessibility check
 
 ### Phase 10: Admin area and hardening
 - Admin sign-in with Clerk (free Hobby plan): /admin page in React, protected
