@@ -1,0 +1,5 @@
+# DripGalore is a demo store: search engines are welcome, apart from the private pages
+User-agent: *
+Disallow: /admin
+Disallow: /account
+Disallow: /checkout

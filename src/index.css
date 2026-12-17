@@ -115,3 +115,8 @@ ul { list-style: none; }
 .auth-centre { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .auth-centre > p { margin-inline: auto; }
 .auth-centre .account-signin, .auth-centre .admin-signin { justify-content: center; width: 100%; }
+
+/* ========== Stop the footer jumping while pages load ========== */
+/* The main area is always at least a screen tall, so the footer starts below the fold and
+   doesn't visibly move when products arrive (Lighthouse "layout shift") */
+#main { min-height: 100vh; min-height: 100svh; }
