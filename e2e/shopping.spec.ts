@@ -86,6 +86,14 @@ test("the admin API refuses requests without a valid sign-in", async ({ request 
   }
 });
 
+test("the account icon leads to sign in, with a separate admin login", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Account" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  await page.getByRole("link", { name: "Admin login" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+});
+
 test("every page says it's a demo store", async ({ page }) => {
   for (const path of ["/", "/shop/women", "/product/men-heavyweight-logo-hoodie", "/basket", "/help"]) {
     await page.goto(path);

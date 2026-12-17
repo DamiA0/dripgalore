@@ -6,6 +6,8 @@
 
 .admin-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .admin-who { color: var(--muted); font-size: .9rem; }
+.admin-account { display: flex; align-items: center; gap: .75rem; }
+.admin-account .btn { padding: .55rem 1.1rem; }
 
 .admin-tabs { display: flex; gap: .5rem; margin: 1.5rem 0; border-bottom: 1px solid var(--line); }
 .admin-tab { padding: .7rem 1.1rem; font-weight: 700; border-bottom: 3px solid transparent; margin-bottom: -1px; }

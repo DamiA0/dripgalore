@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { PHOTO_CREDITS } from "../data/credits";
 import "./InfoPages.css";
 
@@ -107,18 +106,5 @@ export function CreditsPage() {
         </ul>
       )}
     </article>
-  );
-}
-
-export function AccountPage() {
-  return (
-    <section className="container placeholder">
-      <h1 className="page-title">Account</h1>
-      <p>
-        Customer accounts with order history and saved items are coming soon. For now you can
-        check out as a guest.
-      </p>
-      <Link to="/shop" className="btn">Continue shopping</Link>
-    </section>
   );
 }

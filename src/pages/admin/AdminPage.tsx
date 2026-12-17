@@ -1,13 +1,13 @@
-// /admin: loaded only when someone visits it, so shoppers never download Clerk's code.
+// /admin: the owner-only area. Clerk is provided by src/auth/AuthLayout.tsx (shared with /account).
+// Signing in here only proves who you are: the Worker decides whether you're an admin.
 import { useEffect, useState } from "react";
-import { ClerkLoading, ClerkProvider, Show, SignIn, SignOutButton, UserButton } from "@clerk/react";
+import { Link } from "react-router-dom";
+import { ClerkLoading, Show, SignIn, SignOutButton, UserButton } from "@clerk/react";
 import { LoadingBlock } from "../../components/Status";
 import { AdminError, useAdminApi } from "./adminApi";
 import ProductsAdmin from "./ProductsAdmin";
 import OrdersAdmin from "./OrdersAdmin";
 import "./Admin.css";
-
-const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | undefined;
 
 export default function AdminPage() {
   useEffect(() => {
@@ -23,33 +23,25 @@ export default function AdminPage() {
     };
   }, []);
 
-  if (!PUBLISHABLE_KEY) {
-    return (
-      <section className="container admin">
-        <h1 className="page-title">Admin</h1>
-        <p>Admin sign-in isn't set up yet.</p>
-      </section>
-    );
-  }
-
   return (
-    <ClerkProvider publishableKey={PUBLISHABLE_KEY} afterSignOutUrl="/admin">
-      <div className="container admin">
-        <ClerkLoading>
-          <LoadingBlock label="Loading sign-in…" />
-        </ClerkLoading>
-        <Show when="signed-out">
-          <h1 className="page-title">Admin</h1>
-          <p className="admin-intro">This area is for the site owner only. Shoppers don't need an account.</p>
-          <div className="admin-signin">
-            <SignIn routing="hash" />
-          </div>
-        </Show>
-        <Show when="signed-in">
-          <AdminArea />
-        </Show>
-      </div>
-    </ClerkProvider>
+    <div className="container admin">
+      <ClerkLoading>
+        <LoadingBlock label="Loading sign-in…" />
+      </ClerkLoading>
+      <Show when="signed-out">
+        <h1 className="page-title">Admin login</h1>
+        <p className="admin-intro">
+          This area is for the site owner only. Shopping? <Link to="/account">Customer sign in</Link>
+        </p>
+        <div className="admin-signin">
+          {/* Always come back to /admin after signing in (Clerk's default is the homepage) */}
+          <SignIn routing="hash" forceRedirectUrl="/admin" signUpForceRedirectUrl="/admin" />
+        </div>
+      </Show>
+      <Show when="signed-in">
+        <AdminArea />
+      </Show>
+    </div>
   );
 }
 
@@ -72,9 +64,12 @@ function AdminArea() {
       <section className="admin-denied">
         <h1 className="page-title">No access</h1>
         <p role="alert">{state.error.message}</p>
-        <SignOutButton>
-          <button type="button" className="btn">Sign out</button>
-        </SignOutButton>
+        <div className="admin-account">
+          <Link to="/account" className="btn">Go to your account</Link>
+          <SignOutButton redirectUrl="/admin">
+            <button type="button" className="btn btn-outline">Sign out</button>
+          </SignOutButton>
+        </div>
       </section>
     );
   }
@@ -87,7 +82,12 @@ function AdminArea() {
           <h1 className="page-title">Admin</h1>
           <p className="admin-who">Signed in as {state.email}</p>
         </div>
-        <UserButton />
+        <div className="admin-account">
+          <UserButton />
+          <SignOutButton redirectUrl="/admin">
+            <button type="button" className="btn btn-outline">Sign out</button>
+          </SignOutButton>
+        </div>
       </header>
 
       <nav className="admin-tabs" aria-label="Admin sections">

@@ -1,0 +1,10 @@
+/* ========== Customer account / sign in ========== */
+.account { padding-block: 2rem 4rem; }
+.account-intro, .account-hello { margin: .75rem 0 1.5rem; color: var(--muted); max-width: 60ch; }
+.account-hello strong { color: var(--ink); }
+.account-signin { display: flex; }
+.account-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; max-width: 560px; margin-bottom: 1.5rem; }
+.account-card h2 { font-size: 1.1rem; margin-bottom: .4rem; }
+.account-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.account-admin-link { margin-top: 2rem; font-size: .9rem; }
+.account-admin-link a { text-decoration: underline; font-weight: 700; }

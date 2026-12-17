@@ -99,11 +99,17 @@ Done so far (worker/ is split into index.ts router, admin.ts, auth.ts, usage.ts,
 - Secrets: CLERK_SECRET_KEY, ADMIN_EMAILS (in .dev.vars locally; `npx wrangler secret put` for live).
   Publishable key is public: VITE_CLERK_PUBLISHABLE_KEY in .env (front end) and CLERK_PUBLISHABLE_KEY
   in wrangler.jsonc "vars" (Worker)
-- /admin page (src/pages/admin/, lazy-loaded so Clerk's code is only downloaded there): Clerk
-  <SignIn routing="hash">, Products tab (search, toggle New/Visible, add/edit form) and Orders tab
+- Sign-in pages share one lazy-loaded layout, src/auth/AuthLayout.tsx (ClerkProvider wired to
+  react-router), so Clerk's code is only downloaded on /account and /admin:
+  - /account (src/pages/account/): customer sign in / sign up in one box (<SignIn withSignUp>),
+    password + "Forgot password?" + Google (configured in the Clerk dashboard), then a signed-in
+    account view; "Admin login" link to /admin
+  - /admin (src/pages/admin/): Products tab (search, toggle New/Visible, add/edit form) and Orders tab.
+    Customers can sign in here too but the Worker returns 403 unless their email is in ADMIN_EMAILS
+  - Always set forceRedirectUrl on <SignIn>: Clerk's default destination is the homepage
 Still to do:
 - Protect /api/ask: Cloudflare Turnstile + per-IP and global daily caps (e.g. a D1 ai_usage table)
-- Optional 10b: customer accounts with Clerk (sign up/in, order history linked to user id)
+- 10b: customer sign-in done; still to do: order history linked to the Clerk user id
 
 ### Phase 11: Presentation
 - README: CI badge, screenshots/GIF, why I built it, features, stack, Mermaid architecture

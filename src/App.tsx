@@ -12,11 +12,13 @@ import BasketPage from "./pages/BasketPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import HelpLauncher from "./components/HelpLauncher";
 import HelpPage from "./pages/HelpPage";
-import { AboutPage, AccountPage, CreditsPage, PrivacyPage } from "./pages/InfoPages";
+import { AboutPage, CreditsPage, PrivacyPage } from "./pages/InfoPages";
 import CheckoutSuccess from "./pages/CheckoutSuccess";
 import { LoadingBlock } from "./components/Status";
 
-// Loaded only when someone opens /admin, so shoppers never download the sign-in code
+// Sign-in pages are loaded only when opened, so shoppers never download Clerk's code
+const AuthLayout = lazy(() => import("./auth/AuthLayout"));
+const AccountPage = lazy(() => import("./pages/account/AccountPage"));
 const AdminPage = lazy(() => import("./pages/admin/AdminPage"));
 
 function ScrollToTop() {
@@ -50,15 +52,16 @@ export default function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/credits" element={<CreditsPage />} />
-          <Route path="/account" element={<AccountPage />} />
           <Route
-            path="/admin"
             element={
-              <Suspense fallback={<div className="container"><LoadingBlock label="Loading admin…" /></div>}>
-                <AdminPage />
+              <Suspense fallback={<div className="container"><LoadingBlock /></div>}>
+                <AuthLayout />
               </Suspense>
             }
-          />
+          >
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/admin" element={<AdminPage />} />
+          </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
