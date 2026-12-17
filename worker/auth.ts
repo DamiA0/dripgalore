@@ -1,4 +1,4 @@
-// Who is allowed to use /api/admin/*.
+// Who is signed in (customers), and who is allowed to use /api/admin/*.
 // 1. The browser sends the Clerk session token as "Authorization: Bearer <token>".
 // 2. Clerk's library checks the token's signature and expiry, and that it was made for this site.
 // 3. We look up the user's VERIFIED email addresses and compare them with the ADMIN_EMAILS secret.
@@ -45,22 +45,42 @@ async function adminEmailFor(clerk: ClerkClient, userId: string, allowList: stri
   return email;
 }
 
-export async function requireAdmin(request: Request, env: Env): Promise<AdminCheck> {
-  const allowList = parseAllowList(env.ADMIN_EMAILS);
-  if (!env.CLERK_SECRET_KEY || !env.CLERK_PUBLISHABLE_KEY || allowList.length === 0) {
-    return refuse(503, "Admin sign-in isn't set up yet.");
-  }
+const clerkConfigured = (env: Env) => Boolean(env.CLERK_SECRET_KEY && env.CLERK_PUBLISHABLE_KEY);
 
-  // Load Clerk's library only when an admin request arrives, so shop requests start faster
+// Check the request's Clerk session token. Returns the Clerk client and the user id (null if the
+// token is missing, expired, forged or made for another site).
+async function authenticate(request: Request, env: Env) {
+  // Load Clerk's library only when a signed-in request arrives, so shop requests start faster
   const { createClerkClient } = await import("@clerk/backend");
   const clerk = createClerkClient({ secretKey: env.CLERK_SECRET_KEY, publishableKey: env.CLERK_PUBLISHABLE_KEY });
   const state = await clerk.authenticateRequest(request, {
     authorizedParties: AUTHORIZED_PARTIES,
     acceptsToken: "session_token",
   });
-  if (!state.isAuthenticated) return refuse(401, "Please sign in.");
+  return { clerk, userId: state.isAuthenticated ? state.toAuth().userId : null };
+}
 
-  const { userId } = state.toAuth();
+// For customer features: who is signed in, or null for a guest. Never throws, so a sign-in
+// problem can't stop someone checking out as a guest.
+export async function getSignedInUserId(request: Request, env: Env): Promise<string | null> {
+  if (!clerkConfigured(env) || !request.headers.get("Authorization")) return null;
+  try {
+    return (await authenticate(request, env)).userId;
+  } catch (err) {
+    console.error("Clerk sign-in check failed", err);
+    return null;
+  }
+}
+
+export async function requireAdmin(request: Request, env: Env): Promise<AdminCheck> {
+  const allowList = parseAllowList(env.ADMIN_EMAILS);
+  if (!clerkConfigured(env) || allowList.length === 0) {
+    return refuse(503, "Admin sign-in isn't set up yet.");
+  }
+
+  const { clerk, userId } = await authenticate(request, env);
+  if (!userId) return refuse(401, "Please sign in.");
+
   const email = await adminEmailFor(clerk, userId, allowList);
   if (!email) return refuse(403, "This account doesn't have admin access.");
 

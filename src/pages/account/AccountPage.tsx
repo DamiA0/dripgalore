@@ -1,13 +1,21 @@
 // /account: customers sign in or create an account (Clerk handles passwords, email codes
 // and "Forgot password?"). Signed in, it shows their account. Admin sign-in is a separate link.
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { ClerkLoading, Show, SignIn, SignOutButton, useClerk, useUser } from "@clerk/react";
 import { LoadingBlock } from "../../components/Status";
 import { LockIcon } from "../../components/Icons";
+import OrderHistory from "./OrderHistory";
 import "./Account.css";
 
+// Where to go after signing in. Only our own checkout page is allowed (a ?next= that could point
+// anywhere would let someone craft a link that bounces people to another site).
+const AFTER_SIGN_IN: Record<string, string> = { checkout: "/checkout" };
+
 export default function AccountPage() {
+  const [params] = useSearchParams();
+  const afterSignIn = AFTER_SIGN_IN[params.get("next") ?? ""] ?? "/account";
+
   useEffect(() => {
     // Signing in here is a customer sign-in, not an admin one (see AdminPage)
     sessionStorage.removeItem("dg-admin-signin-attempt");
@@ -31,15 +39,23 @@ export default function AccountPage() {
           </p>
           <div className="account-signin">
             {/* withSignUp keeps sign-up in this same box, on our site */}
-            <SignIn routing="hash" withSignUp forceRedirectUrl="/account" signUpForceRedirectUrl="/account" />
+            <SignIn routing="hash" withSignUp forceRedirectUrl={afterSignIn} signUpForceRedirectUrl={afterSignIn} />
           </div>
           <AdminLock />
         </div>
       </Show>
 
       <Show when="signed-in">
-        <SignedInAccount />
-        <AdminLock />
+        {/* Came from checkout? Go straight back. (Done here because the sign-in box disappears
+            the moment you're signed in, sometimes before Clerk's own redirect runs.) */}
+        {afterSignIn !== "/account" ? (
+          <Navigate to={afterSignIn} replace />
+        ) : (
+          <>
+            <SignedInAccount />
+            <AdminLock />
+          </>
+        )}
       </Show>
     </div>
   );
@@ -66,10 +82,7 @@ function SignedInAccount() {
         Hi {user.firstName ?? "there"}! You're signed in as <strong>{user.primaryEmailAddress?.emailAddress}</strong>.
       </p>
 
-      <div className="account-card">
-        <h2>Orders</h2>
-        <p>Order history for signed-in customers is coming soon. Checkout works as a guest for now.</p>
-      </div>
+      <OrderHistory />
 
       <div className="account-actions">
         <Link to="/shop" className="btn">Continue shopping</Link>

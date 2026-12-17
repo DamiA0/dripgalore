@@ -6,6 +6,7 @@
 //                                       { "active": false } hides it from the shop)
 //   GET   /api/admin/orders?page=&status=  -> test orders, newest first, with their items
 import { requireAdmin } from "./auth";
+import { ordersWithItems } from "./orders";
 import { type Env, type OrderRow, type ProductRow, toProduct } from "./shared";
 import { type ProductInput, rowToInput, validateEdit, validateProduct } from "./validate";
 
@@ -100,42 +101,11 @@ async function listOrders(url: URL, env: Env) {
   const total = (countResult.results[0] as { total: number }).total;
   const orders = ordersResult.results as unknown as OrderRow[];
 
-  // Fetch the items for all of this page's orders in one query
-  type ItemRow = { order_id: string; product_id: number; name: string; colour: string; size: string; qty: number; unit_price: number };
-  let items: ItemRow[] = [];
-  if (orders.length) {
-    const placeholders = orders.map(() => "?").join(", ");
-    ({ results: items } = await env.DB
-      .prepare(
-        `SELECT order_id, product_id, name, colour, size, qty, unit_price
-         FROM order_items WHERE order_id IN (${placeholders}) ORDER BY id`
-      )
-      .bind(...orders.map((o) => o.id))
-      .all<ItemRow>());
-  }
-
   return json({
     page,
     totalPages: Math.max(1, Math.ceil(total / ORDERS_PER_PAGE)),
     totalOrders: total,
-    orders: orders.map((o) => ({
-      id: o.id,
-      createdAt: o.created_at,
-      status: o.status,
-      subtotal: o.subtotal,
-      delivery: o.delivery,
-      total: o.total,
-      items: items
-        .filter((i) => i.order_id === o.id)
-        .map((i) => ({
-          productId: String(i.product_id),
-          name: i.name,
-          colour: i.colour,
-          size: i.size,
-          qty: i.qty,
-          unitPrice: i.unit_price,
-        })),
-    })),
+    orders: await ordersWithItems(env.DB, orders),
   });
 }
 

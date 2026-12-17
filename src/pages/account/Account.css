@@ -13,3 +13,21 @@
 }
 .account-admin-lock svg { width: 18px; height: 18px; }
 .account-admin-lock:hover, .account-admin-lock:focus-visible { color: var(--ink); background: var(--soft); }
+
+/* ========== Order history ========== */
+.account-orders { max-width: 640px; margin-bottom: 2rem; }
+.account-orders h2 { font-size: 1.25rem; margin-bottom: .75rem; }
+.order-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.order-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.25rem; }
+.order-head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; margin-bottom: .75rem; }
+.order-id { font-weight: 700; color: var(--ink); }
+.order-date, .order-variant { color: var(--muted, #666); font-size: .9rem; }
+.order-total { font-weight: 700; text-align: right; display: grid; gap: .25rem; justify-items: end; }
+.order-status {
+  font-size: .75rem; font-weight: 600; padding: .15rem .5rem; border-radius: 999px;
+  background: var(--soft); color: var(--ink);
+}
+.order-items { list-style: none; padding: 0; display: grid; gap: .4rem; border-top: 1px solid var(--line); padding-top: .75rem; }
+.order-items li { display: flex; justify-content: space-between; gap: 1rem; }
+.order-delivery { color: var(--muted, #666); font-size: .9rem; }
+.link-btn { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }

@@ -5,20 +5,25 @@ import type { Env } from "./shared";
 // our own allow-list rule without a real browser sign-in.
 const clerk = vi.hoisted(() => ({
   signedInUserId: null as string | null,
+  broken: false, // simulate Clerk being unreachable
+  calls: 0,
   emails: [] as { emailAddress: string; verification: { status: string } | null }[],
 }));
 
 vi.mock("@clerk/backend", () => ({
   createClerkClient: () => ({
-    authenticateRequest: async () =>
-      clerk.signedInUserId
+    authenticateRequest: async () => {
+      clerk.calls++;
+      if (clerk.broken) throw new Error("Clerk is down");
+      return clerk.signedInUserId
         ? { isAuthenticated: true, toAuth: () => ({ userId: clerk.signedInUserId }) }
-        : { isAuthenticated: false },
+        : { isAuthenticated: false };
+    },
     users: { getUser: async () => ({ emailAddresses: clerk.emails }) },
   }),
 }));
 
-const { parseAllowList, requireAdmin } = await import("./auth");
+const { getSignedInUserId, parseAllowList, requireAdmin } = await import("./auth");
 
 const configured = (allow = "owner@example.com"): Env =>
   ({ CLERK_SECRET_KEY: "sk_test_x", CLERK_PUBLISHABLE_KEY: "pk_test_x", ADMIN_EMAILS: allow }) as Env;
@@ -41,6 +46,8 @@ async function statusFor(env: Env) {
 beforeEach(() => {
   clerk.signedInUserId = null;
   clerk.emails = [];
+  clerk.broken = false;
+  clerk.calls = 0;
 });
 
 describe("parseAllowList", () => {
@@ -92,5 +99,34 @@ describe("requireAdmin", () => {
     signInAs(verified("customer@example.com"), verified("Owner@Example.com"));
     const result = await requireAdmin(request(), configured("OWNER@example.com"));
     expect(result).toEqual({ ok: true, admin: { userId: clerk.signedInUserId, email: "Owner@Example.com" } });
+  });
+});
+
+describe("getSignedInUserId (customers)", () => {
+  it("gives the signed-in customer's id, whatever their email", async () => {
+    signInAs(verified("customer@example.com"));
+    expect(await getSignedInUserId(request(), configured())).toBe(clerk.signedInUserId);
+  });
+
+  it("is null for a guest with no token, without asking Clerk", async () => {
+    const guest = new Request("https://dripgalore.fsdportfolio.com/api/checkout", { method: "POST" });
+    expect(await getSignedInUserId(guest, configured())).toBeNull();
+    expect(clerk.calls).toBe(0);
+  });
+
+  it("is null for an invalid or expired token", async () => {
+    expect(await getSignedInUserId(request(), configured())).toBeNull();
+  });
+
+  it("is null when Clerk isn't configured", async () => {
+    signInAs(verified("customer@example.com"));
+    expect(await getSignedInUserId(request(), {} as Env)).toBeNull();
+  });
+
+  it("treats a Clerk outage as a guest instead of failing checkout", async () => {
+    signInAs(verified("customer@example.com"));
+    clerk.broken = true;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await getSignedInUserId(request(), configured())).toBeNull();
   });
 });

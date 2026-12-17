@@ -45,7 +45,6 @@ export default function App() {
           <Route path="/shop/:gender/:category" element={<Shop />} />
           <Route path="/product/:slug" element={<ProductPage />} />
           <Route path="/basket" element={<BasketPage />} />
-          <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/checkout/success" element={<CheckoutSuccess />} />
           <Route path="/help" element={<HelpPage />} />
           <Route path="/help/:topic" element={<HelpPage />} />
@@ -59,6 +58,7 @@ export default function App() {
               </Suspense>
             }
           >
+            <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/admin" element={<AdminPage />} />
           </Route>

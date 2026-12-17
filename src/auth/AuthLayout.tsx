@@ -1,6 +1,6 @@
-// Wraps the pages that need sign-in (/account and /admin) in Clerk.
-// Loaded only when one of those pages is opened, so shoppers never download Clerk's code.
-// Both pages share this one provider, so moving between them doesn't restart Clerk.
+// Wraps the pages that use sign-in (/checkout, /account and /admin) in Clerk.
+// Loaded only when one of those pages is opened, so browsing the shop never downloads Clerk's code.
+// They share this one provider, so moving between them doesn't restart Clerk.
 import { Suspense } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import { ClerkProvider } from "@clerk/react";

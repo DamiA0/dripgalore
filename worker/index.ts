@@ -1,7 +1,9 @@
 // DripGalore back end (Cloudflare Worker). Handles everything under /api/.
 import Stripe from "stripe";
 import { FAQS } from "../src/data/faq";
+import { handleAccount } from "./account";
 import { handleAdmin } from "./admin";
+import { getSignedInUserId } from "./auth";
 import { type Env, type OrderRow, type ProductRow, clean, toProduct } from "./shared";
 import { claimAiRequest, secondsUntilReset } from "./usage";
 import { verifyTurnstile } from "./turnstile";
@@ -199,12 +201,15 @@ async function handleCheckout(request: Request, env: Env): Promise<Response> {
   const delivery = subtotal >= FREE_DELIVERY_FROM ? 0 : DELIVERY_FEE;
   const total = subtotal + delivery;
   const orderId = `DG-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+  // Signed-in customers get the order saved to their account (checked with Clerk, never taken
+  // from the request body). Guests, or a sign-in that can't be checked, carry on as a guest.
+  const userId = await getSignedInUserId(request, env);
 
   // Save the order as "pending" before sending the customer to Stripe
   await env.DB.batch([
     env.DB
-      .prepare("INSERT INTO orders (id, status, subtotal, delivery, total) VALUES (?, 'pending', ?, ?, ?)")
-      .bind(orderId, subtotal, delivery, total),
+      .prepare("INSERT INTO orders (id, status, subtotal, delivery, total, user_id) VALUES (?, 'pending', ?, ?, ?, ?)")
+      .bind(orderId, subtotal, delivery, total, userId),
     ...lines.map((l) =>
       env.DB
         .prepare(
@@ -358,6 +363,7 @@ export default {
       if (pathname === "/api/checkout/session" && method === "GET") return await handleOrderLookup(url, env);
       if (pathname === "/api/stripe-webhook" && method === "POST") return await handleWebhook(request, env);
       if (pathname.startsWith("/api/admin/")) return await handleAdmin(request, env, url);
+      if (pathname.startsWith("/api/account/")) return await handleAccount(request, env, url);
 
       return Response.json({ error: "Not found" }, { status: 404 });
     } catch (err) {

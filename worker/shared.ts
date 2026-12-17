@@ -42,6 +42,7 @@ export interface OrderRow {
   delivery: number;
   total: number;
   stripe_session_id: string | null;
+  user_id: string | null; // Clerk user id, or null for a guest checkout
 }
 
 // Tidy up text from a request: collapse whitespace, trim and cut to a maximum length

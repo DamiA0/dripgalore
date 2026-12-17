@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
+import { useAuth, useUser } from "@clerk/react";
 import { useBasket } from "../context/BasketContext";
 import { useProducts } from "../context/ProductsContext";
 import { LoadingBlock } from "../components/Status";
@@ -13,6 +14,7 @@ export default function CheckoutPage() {
   const { products, loading } = useProducts();
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
+  const { isSignedIn, getToken } = useAuth();
 
   if (loading) return <div className="container"><LoadingBlock label="Loading checkout…" /></div>;
 
@@ -24,9 +26,12 @@ export default function CheckoutPage() {
     setPaying(true);
     setError("");
     try {
+      // Signed in? Send the Clerk token so the Worker can save the order to the account.
+      // If it can't be fetched, checking out as a guest still works.
+      const token = isSignedIn ? await getToken().catch(() => null) : null;
       const res = await fetch("/api/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
           items: lines.map(({ productId, colour, size, qty }) => ({ productId, colour, size, qty })),
         }),
@@ -79,6 +84,8 @@ export default function CheckoutPage() {
             <div className="total"><dt>Total</dt><dd>{formatPrice(totals.total)}</dd></div>
           </dl>
 
+          <AccountNote />
+
           {error && <p className="checkout-error" role="alert">{error}</p>}
 
           <button type="button" className="btn btn-accent pay-btn" onClick={pay} disabled={paying}>
@@ -88,5 +95,23 @@ export default function CheckoutPage() {
         </aside>
       </div>
     </div>
+  );
+}
+// Tells the shopper whether this order will be saved to an account. Signing in is optional.
+function AccountNote() {
+  const { isLoaded, isSignedIn } = useAuth();
+  const { user } = useUser();
+  if (!isLoaded) return null;
+
+  return isSignedIn ? (
+    <p className="checkout-account">
+      Signed in as <strong>{user?.primaryEmailAddress?.emailAddress}</strong>: this order will be saved to{" "}
+      <Link to="/account">your account</Link>.
+    </p>
+  ) : (
+    <p className="checkout-account">
+      Checking out as a guest. <Link to="/account?next=checkout">Sign in</Link> to save this order to your
+      account (optional).
+    </p>
   );
 }

@@ -48,3 +48,5 @@
   .checkout-layout { grid-template-columns: 1fr; }
   .checkout-summary { position: static; }
 }
+.checkout-account { font-size: .9rem; color: var(--muted); margin: 1rem 0 .5rem; overflow-wrap: anywhere; }
+.checkout-account a { color: var(--ink); }

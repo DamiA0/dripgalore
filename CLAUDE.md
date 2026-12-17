@@ -60,7 +60,7 @@ portfolio project for UK junior full-stack developer roles. Nothing is really fo
 - POST /api/stripe-webhook: checkout.session.completed -> order status 'paid_test'
 
 ## Database tables
-products, orders (status: pending -> paid_test), order_items. See migrations/0001_init.sql.
+products, orders (status: pending -> paid_test; user_id = Clerk id or NULL), order_items, ai_usage. See migrations/0001_init.sql.
 
 ## Progress
 DONE:
@@ -89,6 +89,7 @@ NEXT, starting here:
 Done so far (worker/ is split into index.ts router, admin.ts, auth.ts, usage.ts, validate.ts, shared.ts):
 - AI caps: migrations/0003_ai_usage.sql + worker/usage.ts. 20 questions per visitor and 300 per site
   per UTC day; visitor key is a SHA-256 of date + IP (no raw IPs stored); 429 + Retry-After when hit
+- Customer API: GET /api/account/orders (signed-in customer's own paid orders)
 - Admin API (worker/admin.ts): GET /api/admin/me, GET/POST /api/admin/products,
   PATCH /api/admin/products/:id (partial; active=false hides), GET /api/admin/orders?page=&status=.
   Input checked by worker/validate.ts (unit tested). Colours/sizes live in src/data/options.ts
@@ -116,9 +117,14 @@ Done so far (worker/ is split into index.ts router, admin.ts, auth.ts, usage.ts,
   Site key is public (VITE_TURNSTILE_SITE_KEY in .env); secret TURNSTILE_SECRET_KEY. Local dev uses
   Cloudflare's always-pass test keys (1x00000000000000000000AA / 1x0000000000000000000000000000000AA
   in .dev.vars). Automated browsers (Playwright) don't get past the real check on the live site
+- Order history (10b): migrations/0004_order_user.sql adds orders.user_id (NULL = guest). /checkout is
+  inside AuthLayout; if signed in it sends the Clerk token and the Worker stores the VERIFIED user id
+  (auth.ts getSignedInUserId, never throws: guest on any problem). GET /api/account/orders
+  (worker/account.ts) returns only that user's paid_test orders; shared item query in worker/orders.ts.
+  /account?next=checkout sends people back to checkout after signing in (allow-listed, no open redirect)
 - Local Playwright runs 3 workers (more swamps a freshly started dev server)
 Still to do:
-- 10b: customer sign-in done; still to do: order history linked to the Clerk user id
+- (none left in Phase 10)
 
 ### Phase 11: Presentation
 - README: CI badge, screenshots/GIF, why I built it, features, stack, Mermaid architecture

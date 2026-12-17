@@ -86,6 +86,15 @@ test("the admin API refuses requests without a valid sign-in", async ({ request 
   }
 });
 
+test("order history is only given to a signed-in customer", async ({ request }) => {
+  const attempts: Record<string, string>[] = [{}, { Authorization: "Bearer not-a-real-token" }];
+  for (const headers of attempts) {
+    const res = await request.get("/api/account/orders", { headers });
+    expect([401, 503]).toContain(res.status());
+    expect(await res.json()).not.toHaveProperty("orders");
+  }
+});
+
 test("the account icon leads to sign in, with a separate admin login", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Account" }).click();
