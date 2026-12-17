@@ -59,7 +59,7 @@ function AdminSignIn() {
   }, []);
 
   return (
-    <>
+    <div className="auth-centre">
       <h1 className="page-title">Admin login</h1>
       <p className="admin-intro">This area is for the site owner only.</p>
       {denied && (
@@ -79,7 +79,7 @@ function AdminSignIn() {
       <Link to="/account" className="btn btn-outline admin-back">
         <span aria-hidden="true">←</span> Sign in as a customer
       </Link>
-    </>
+    </div>
   );
 }
 

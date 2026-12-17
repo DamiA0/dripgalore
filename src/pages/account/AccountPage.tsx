@@ -24,25 +24,33 @@ export default function AccountPage() {
       </ClerkLoading>
 
       <Show when="signed-out">
-        <h1 className="page-title">Sign in</h1>
-        <p className="account-intro">
-          Sign in or create an account. This is a demo store: accounts are free and nothing is really sold.
-        </p>
-        <div className="account-signin">
-          {/* withSignUp keeps sign-up in this same box, on our site */}
-          <SignIn routing="hash" withSignUp forceRedirectUrl="/account" signUpForceRedirectUrl="/account" />
+        <div className="auth-centre">
+          <h1 className="page-title">Sign in</h1>
+          <p className="account-intro">
+            Sign in or create an account. This is a demo store: accounts are free and nothing is really sold.
+          </p>
+          <div className="account-signin">
+            {/* withSignUp keeps sign-up in this same box, on our site */}
+            <SignIn routing="hash" withSignUp forceRedirectUrl="/account" signUpForceRedirectUrl="/account" />
+          </div>
+          <AdminLock />
         </div>
       </Show>
 
       <Show when="signed-in">
         <SignedInAccount />
+        <AdminLock />
       </Show>
-
-      {/* Discreet way in for the owner: just a small lock, named for screen readers */}
-      <Link to="/admin" className="account-admin-lock" aria-label="Admin login" title="Admin login">
-        <LockIcon />
-      </Link>
     </div>
+  );
+}
+
+// Discreet way in for the owner: just a small lock, named for screen readers
+function AdminLock() {
+  return (
+    <Link to="/admin" className="account-admin-lock" aria-label="Admin login" title="Admin login">
+      <LockIcon />
+    </Link>
   );
 }
 

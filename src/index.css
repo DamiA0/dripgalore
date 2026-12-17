@@ -111,3 +111,7 @@ ul { list-style: none; }
   background: var(--accent); color: var(--accent-ink); font-weight: 800;
   padding: .4rem .8rem; border-radius: 999px;
 }
+/* ========== Centred sign-in (account + admin login) ========== */
+.auth-centre { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.auth-centre > p { margin-inline: auto; }
+.auth-centre .account-signin, .auth-centre .admin-signin { justify-content: center; width: 100%; }
