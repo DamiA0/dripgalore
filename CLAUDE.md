@@ -126,10 +126,11 @@ Done so far (worker/ is split into index.ts router, admin.ts, auth.ts, usage.ts,
 Still to do:
 - (none left in Phase 10)
 
-### Phase 11: Presentation
-- README: CI badge, screenshots/GIF, why I built it, features, stack, Mermaid architecture
-  diagram, local setup, test commands, key decisions and trade-offs (e.g. D1 vs Supabase,
-  Workers AI vs Gemini free tier in the UK, server-side pricing), known limitations, next steps
-- Lighthouse scores (aim 90+ mobile); fill in photo credits
-- Add DripGalore as a project card on fsdportfolio.com (FSDPortfolio repo, data.js: title, summary,
-  problem, built, learned, stack, live link, code link) plus a short case study
+### Phase 11: Presentation (DONE)
+- README rewritten: CI badge, screenshots in docs/screenshots/, why I built it, features, stack,
+  Mermaid architecture diagram, key decisions, setup, tests, known limitations, next steps.
+  .dev.vars.example lists the local secrets (placeholders only; .gitignore has an exception for it)
+- Lighthouse mobile (live): 96-97 performance, 100 accessibility/best practices/SEO on home, shop,
+  product, basket, help. Fixes: #main min-height (stops the footer jumping), public/robots.txt
+- Photo credits: none needed yet (all products use placeholder artwork)
+- Project card + case study on fsdportfolio.com (FSDPortfolio repo, data.js; sw.js cache bumped)
