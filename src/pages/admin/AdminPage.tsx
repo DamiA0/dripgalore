@@ -30,13 +30,14 @@ export default function AdminPage() {
       </ClerkLoading>
       <Show when="signed-out">
         <h1 className="page-title">Admin login</h1>
-        <p className="admin-intro">
-          This area is for the site owner only. Shopping? <Link to="/account">Customer sign in</Link>
-        </p>
+        <p className="admin-intro">This area is for the site owner only.</p>
         <div className="admin-signin">
           {/* Always come back to /admin after signing in (Clerk's default is the homepage) */}
-          <SignIn routing="hash" forceRedirectUrl="/admin" signUpForceRedirectUrl="/admin" />
+          <SignIn routing="hash" withSignUp forceRedirectUrl="/admin" signUpForceRedirectUrl="/admin" />
         </div>
+        <Link to="/account" className="btn btn-outline admin-back">
+          <span aria-hidden="true">←</span> Sign in as a customer
+        </Link>
       </Show>
       <Show when="signed-in">
         <AdminArea />

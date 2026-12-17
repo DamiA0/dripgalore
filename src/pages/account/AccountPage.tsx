@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ClerkLoading, Show, SignIn, SignOutButton, useClerk, useUser } from "@clerk/react";
 import { LoadingBlock } from "../../components/Status";
+import { LockIcon } from "../../components/Icons";
 import "./Account.css";
 
 export default function AccountPage() {
@@ -35,9 +36,10 @@ export default function AccountPage() {
         <SignedInAccount />
       </Show>
 
-      <p className="account-admin-link">
-        <Link to="/admin">Admin login</Link>
-      </p>
+      {/* Discreet way in for the owner: just a small lock, named for screen readers */}
+      <Link to="/admin" className="account-admin-lock" aria-label="Admin login" title="Admin login">
+        <LockIcon />
+      </Link>
     </div>
   );
 }
