@@ -1,10 +1,47 @@
-import { describe, expect, it } from "vitest";
-import { parseAllowList, requireAdmin } from "./auth";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "./shared";
 
-const env = (extra: Partial<Env> = {}) => ({ ...extra }) as Env;
-const request = (headers: Record<string, string> = {}) =>
-  new Request("https://dripgalore.fsdportfolio.com/api/admin/me", { headers });
+// Stand-in for Clerk: we choose who is "signed in" and which emails they have, so we can test
+// our own allow-list rule without a real browser sign-in.
+const clerk = vi.hoisted(() => ({
+  signedInUserId: null as string | null,
+  emails: [] as { emailAddress: string; verification: { status: string } | null }[],
+}));
+
+vi.mock("@clerk/backend", () => ({
+  createClerkClient: () => ({
+    authenticateRequest: async () =>
+      clerk.signedInUserId
+        ? { isAuthenticated: true, toAuth: () => ({ userId: clerk.signedInUserId }) }
+        : { isAuthenticated: false },
+    users: { getUser: async () => ({ emailAddresses: clerk.emails }) },
+  }),
+}));
+
+const { parseAllowList, requireAdmin } = await import("./auth");
+
+const configured = (allow = "owner@example.com"): Env =>
+  ({ CLERK_SECRET_KEY: "sk_test_x", CLERK_PUBLISHABLE_KEY: "pk_test_x", ADMIN_EMAILS: allow }) as Env;
+const request = () =>
+  new Request("https://dripgalore.fsdportfolio.com/api/admin/me", { headers: { Authorization: "Bearer token" } });
+const verified = (emailAddress: string) => ({ emailAddress, verification: { status: "verified" } });
+
+// Each test signs in as a different user id, so the 5-minute admin cache can't leak between tests
+let userCounter = 0;
+const signInAs = (...emails: { emailAddress: string; verification: { status: string } | null }[]) => {
+  clerk.signedInUserId = `user_${++userCounter}`;
+  clerk.emails = emails;
+};
+
+async function statusFor(env: Env) {
+  const result = await requireAdmin(request(), env);
+  return result.ok ? 200 : result.response.status;
+}
+
+beforeEach(() => {
+  clerk.signedInUserId = null;
+  clerk.emails = [];
+});
 
 describe("parseAllowList", () => {
   it("splits, trims and lower-cases the emails", () => {
@@ -20,18 +57,40 @@ describe("parseAllowList", () => {
 });
 
 describe("requireAdmin", () => {
-  it("refuses everyone while Clerk isn't configured", async () => {
-    const result = await requireAdmin(request({ Authorization: "Bearer anything" }), env());
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.response.status).toBe(503);
+  it("refuses everyone while Clerk isn't configured (503)", async () => {
+    signInAs(verified("owner@example.com"));
+    expect(await statusFor({} as Env)).toBe(503);
   });
 
-  it("refuses when there is no admin allow-list, even with Clerk keys", async () => {
-    const result = await requireAdmin(
-      request(),
-      env({ CLERK_SECRET_KEY: "sk_test_x", CLERK_PUBLISHABLE_KEY: "pk_test_x", ADMIN_EMAILS: " , " })
-    );
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.response.status).toBe(503);
+  it("refuses when the allow-list is empty, even with Clerk keys (503)", async () => {
+    signInAs(verified("owner@example.com"));
+    expect(await statusFor(configured(" , "))).toBe(503);
+  });
+
+  it("refuses anyone who isn't signed in (401)", async () => {
+    expect(await statusFor(configured())).toBe(401);
+  });
+
+  it("refuses a signed-in customer whose email isn't on the list (403)", async () => {
+    signInAs(verified("customer@example.com"));
+    expect(await statusFor(configured())).toBe(403);
+  });
+
+  it("refuses the admin's email if it hasn't been verified (403)", async () => {
+    signInAs({ emailAddress: "owner@example.com", verification: { status: "unverified" } });
+    expect(await statusFor(configured())).toBe(403);
+    signInAs({ emailAddress: "owner@example.com", verification: null });
+    expect(await statusFor(configured())).toBe(403);
+  });
+
+  it("doesn't accept a look-alike email", async () => {
+    signInAs(verified("owner@example.com.evil.test"), verified("xowner@example.com"));
+    expect(await statusFor(configured())).toBe(403);
+  });
+
+  it("lets in the admin, ignoring capital letters", async () => {
+    signInAs(verified("customer@example.com"), verified("Owner@Example.com"));
+    const result = await requireAdmin(request(), configured("OWNER@example.com"));
+    expect(result).toEqual({ ok: true, admin: { userId: clerk.signedInUserId, email: "Owner@Example.com" } });
   });
 });
