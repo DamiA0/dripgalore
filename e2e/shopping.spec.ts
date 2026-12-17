@@ -76,6 +76,16 @@ test("the basket is remembered after a page reload", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Basket (1 item)");
 });
 
+test("the admin API refuses requests without a valid sign-in", async ({ request }) => {
+  // 401 when Clerk is configured (local .dev.vars), 503 when it isn't (CI has no secrets)
+  const attempts: Record<string, string>[] = [{}, { Authorization: "Bearer not-a-real-token" }];
+  for (const headers of attempts) {
+    const res = await request.get("/api/admin/products", { headers });
+    expect([401, 503]).toContain(res.status());
+    expect(await res.json()).not.toHaveProperty("products");
+  }
+});
+
 test("every page says it's a demo store", async ({ page }) => {
   for (const path of ["/", "/shop/women", "/product/men-heavyweight-logo-hoodie", "/basket", "/help"]) {
     await page.goto(path);

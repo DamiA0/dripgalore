@@ -92,13 +92,16 @@ Done so far (worker/ is split into index.ts router, admin.ts, auth.ts, usage.ts,
 - Admin API (worker/admin.ts): GET /api/admin/me, GET/POST /api/admin/products,
   PATCH /api/admin/products/:id (partial; active=false hides), GET /api/admin/orders?page=&status=.
   Input checked by worker/validate.ts (unit tested). Colours/sizes live in src/data/options.ts
-- worker/auth.ts requireAdmin() is a STUB that refuses everyone (503) until Clerk is added.
-  Local-only testing: ADMIN_DEV_BYPASS=1 in .dev.vars, honoured only for localhost requests
+- Admin sign-in with Clerk (dev instance cool-blowfish-8344): worker/auth.ts verifies the
+  "Authorization: Bearer" session token with @clerk/backend authenticateRequest (authorizedParties:
+  live site + localhost:5173/5180), then requires a VERIFIED email listed in the ADMIN_EMAILS secret.
+  Missing config -> 503, no/invalid token -> 401, not on list -> 403
+- Secrets: CLERK_SECRET_KEY, ADMIN_EMAILS (in .dev.vars locally; `npx wrangler secret put` for live).
+  Publishable key is public: VITE_CLERK_PUBLISHABLE_KEY in .env (front end) and CLERK_PUBLISHABLE_KEY
+  in wrangler.jsonc "vars" (Worker)
+- /admin page (src/pages/admin/, lazy-loaded so Clerk's code is only downloaded there): Clerk
+  <SignIn routing="hash">, Products tab (search, toggle New/Visible, add/edit form) and Orders tab
 Still to do:
-- Admin sign-in with Clerk (free Hobby plan): /admin page in React, protected
-- Worker verifies the Clerk session JWT and allow-lists my email for /api/admin/*
-- Admin features: list/create/edit products (price, sale price, new flag), hide via `active = 0`,
-  view orders with their items
 - Protect /api/ask: Cloudflare Turnstile + per-IP and global daily caps (e.g. a D1 ai_usage table)
 - Optional 10b: customer accounts with Clerk (sign up/in, order history linked to user id)
 

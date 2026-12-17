@@ -1,28 +1,68 @@
 // Who is allowed to use /api/admin/*.
-// Phase 10 will check a Clerk sign-in here. Until then it refuses everyone ("fails closed"),
-// so the admin API is safe even if this code reaches the live site early.
+// 1. The browser sends the Clerk session token as "Authorization: Bearer <token>".
+// 2. Clerk's library checks the token's signature and expiry, and that it was made for this site.
+// 3. We look up the user's VERIFIED email addresses and compare them with the ADMIN_EMAILS secret.
+// Anything missing or wrong means "no": the admin API never opens by accident.
+import type { ClerkClient } from "@clerk/backend";
 import type { Env } from "./shared";
 
 export interface Admin {
   userId: string;
-  email?: string;
+  email: string;
 }
 
 export type AdminCheck = { ok: true; admin: Admin } | { ok: false; response: Response };
+
+// Tokens are only accepted if they were created on one of these sites
+const AUTHORIZED_PARTIES = [
+  "https://dripgalore.fsdportfolio.com",
+  "http://localhost:5173", // npm run dev
+  "http://localhost:5180", // Playwright tests
+];
+
+// Remember each user's admin status for a few minutes, so we don't ask Clerk on every request
+const CACHE_MS = 5 * 60 * 1000;
+const adminCache = new Map<string, { email: string | null; until: number }>();
 
 const refuse = (status: number, error: string): AdminCheck => ({
   ok: false,
   response: Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } }),
 });
 
+export const parseAllowList = (value: string | undefined): string[] =>
+  (value ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+
+async function adminEmailFor(clerk: ClerkClient, userId: string, allowList: string[]): Promise<string | null> {
+  const cached = adminCache.get(userId);
+  if (cached && cached.until > Date.now()) return cached.email;
+
+  const user = await clerk.users.getUser(userId);
+  const match = user.emailAddresses.find(
+    (e) => e.verification?.status === "verified" && allowList.includes(e.emailAddress.toLowerCase())
+  );
+  const email = match?.emailAddress ?? null;
+  adminCache.set(userId, { email, until: Date.now() + CACHE_MS });
+  return email;
+}
+
 export async function requireAdmin(request: Request, env: Env): Promise<AdminCheck> {
-  // Local testing only. Needs BOTH ADMIN_DEV_BYPASS=1 in .dev.vars (never uploaded to Cloudflare)
-  // AND a request to localhost, which can't happen on the live site.
-  if (env.ADMIN_DEV_BYPASS === "1" && new URL(request.url).hostname === "localhost") {
-    return { ok: true, admin: { userId: "local-dev" } };
+  const allowList = parseAllowList(env.ADMIN_EMAILS);
+  if (!env.CLERK_SECRET_KEY || !env.CLERK_PUBLISHABLE_KEY || allowList.length === 0) {
+    return refuse(503, "Admin sign-in isn't set up yet.");
   }
 
-  // TODO Phase 10 (Clerk): read "Authorization: Bearer <session token>", verify it with Clerk,
-  // then allow only the user on the admin allow-list. Return 401 for no/invalid token, 403 if not allowed.
-  return refuse(503, "Admin sign-in isn't set up yet.");
+  // Load Clerk's library only when an admin request arrives, so shop requests start faster
+  const { createClerkClient } = await import("@clerk/backend");
+  const clerk = createClerkClient({ secretKey: env.CLERK_SECRET_KEY, publishableKey: env.CLERK_PUBLISHABLE_KEY });
+  const state = await clerk.authenticateRequest(request, {
+    authorizedParties: AUTHORIZED_PARTIES,
+    acceptsToken: "session_token",
+  });
+  if (!state.isAuthenticated) return refuse(401, "Please sign in.");
+
+  const { userId } = state.toAuth();
+  const email = await adminEmailFor(clerk, userId, allowList);
+  if (!email) return refuse(403, "This account doesn't have admin access.");
+
+  return { ok: true, admin: { userId, email } };
 }

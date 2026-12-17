@@ -7,6 +7,11 @@
   "upload_source_maps": true,
   "observability": { "enabled": true },
   "ai": { "binding": "AI", "remote": true },
+  // Public values only. Secrets (STRIPE_*, CLERK_SECRET_KEY, ADMIN_EMAILS) are set with
+  // `npx wrangler secret put NAME` and live in .dev.vars locally.
+  "vars": {
+    "CLERK_PUBLISHABLE_KEY": "pk_test_Y29vbC1ibG93ZmlzaC04MzQ0LmNsZXJrLmFjY291bnRzLmRldiQ"
+  },
   "d1_databases": [
     {
       "binding": "DB",

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import DemoBanner from "./components/DemoBanner";
 import AppStatus from "./components/AppStatus";
@@ -14,6 +14,10 @@ import HelpLauncher from "./components/HelpLauncher";
 import HelpPage from "./pages/HelpPage";
 import { AboutPage, AccountPage, CreditsPage, PrivacyPage } from "./pages/InfoPages";
 import CheckoutSuccess from "./pages/CheckoutSuccess";
+import { LoadingBlock } from "./components/Status";
+
+// Loaded only when someone opens /admin, so shoppers never download the sign-in code
+const AdminPage = lazy(() => import("./pages/admin/AdminPage"));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -47,6 +51,14 @@ export default function App() {
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/credits" element={<CreditsPage />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route
+            path="/admin"
+            element={
+              <Suspense fallback={<div className="container"><LoadingBlock label="Loading admin…" /></div>}>
+                <AdminPage />
+              </Suspense>
+            }
+          />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

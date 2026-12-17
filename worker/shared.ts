@@ -5,8 +5,11 @@ export interface Env {
   AI: { run: (model: string, input: unknown) => Promise<unknown> };
   STRIPE_SECRET_KEY: string;
   STRIPE_WEBHOOK_SECRET: string;
-  // Local testing only (put ADMIN_DEV_BYPASS=1 in .dev.vars). Ignored anywhere but localhost.
-  ADMIN_DEV_BYPASS?: string;
+  // Admin sign-in (Clerk). The publishable key is public (wrangler.jsonc "vars");
+  // CLERK_SECRET_KEY and ADMIN_EMAILS (comma-separated) are secrets.
+  CLERK_PUBLISHABLE_KEY?: string;
+  CLERK_SECRET_KEY?: string;
+  ADMIN_EMAILS?: string;
 }
 
 // A product as stored in the database
