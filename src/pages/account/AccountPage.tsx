@@ -9,6 +9,8 @@ import "./Account.css";
 
 export default function AccountPage() {
   useEffect(() => {
+    // Signing in here is a customer sign-in, not an admin one (see AdminPage)
+    sessionStorage.removeItem("dg-admin-signin-attempt");
     document.title = "Account | DripGalore";
     return () => {
       document.title = "DripGalore | Demo Streetwear Store";

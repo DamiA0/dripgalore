@@ -107,6 +107,9 @@ Done so far (worker/ is split into index.ts router, admin.ts, auth.ts, usage.ts,
   - /admin (src/pages/admin/): Products tab (search, toggle New/Visible, add/edit form) and Orders tab.
     Customers can sign in here too but the Worker returns 403 unless their email is in ADMIN_EMAILS
   - Always set forceRedirectUrl on <SignIn>: Clerk's default destination is the homepage
+  - Admin login has no sign-up, and a non-admin who signs in there is signed straight back out
+    ("That account doesn't have admin access"), using a 10-minute sessionStorage marker
+    (dg-admin-signin-attempt). Customers already signed in on /account just see "No access"
 Still to do:
 - Protect /api/ask: Cloudflare Turnstile + per-IP and global daily caps (e.g. a D1 ai_usage table)
 - 10b: customer sign-in done; still to do: order history linked to the Clerk user id
