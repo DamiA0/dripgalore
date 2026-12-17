@@ -98,9 +98,23 @@ test("order history is only given to a signed-in customer", async ({ request }) 
 test("the account icon leads to sign in, with a separate admin login", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Account" }).click();
-  await expect(page).toHaveURL(/\/account$/);
+  // Signed out, /account sends you to the sign-in page
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
   await page.getByRole("link", { name: "Admin login" }).click();
   await expect(page).toHaveURL(/\/admin$/);
+});
+
+test("sign in and create an account are separate pages that link to each other", async ({ page }) => {
+  // Starting from checkout, both pages remember to send you back there afterwards
+  await page.goto("/sign-in?next=checkout");
+  await expect(page).toHaveTitle(/^Sign in \|/);
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/sign-up\?next=checkout/);
+  await expect(page.getByRole("heading", { level: 1, name: "Create an account" })).toBeVisible();
+  await expect(page).toHaveTitle(/^Create an account \|/);
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/sign-in\?next=checkout/);
 });
 
 test("every page says it's a demo store", async ({ page }) => {

@@ -110,8 +110,8 @@ function AccountNote() {
     </p>
   ) : (
     <p className="checkout-account">
-      Checking out as a guest. <Link to="/account?next=checkout">Sign in</Link> to save this order to your
-      account (optional).
+      Checking out as a guest. <Link to="/sign-in?next=checkout">Sign in</Link> or{" "}
+      <Link to="/sign-up?next=checkout">create an account</Link> to save this order (optional).
     </p>
   );
 }

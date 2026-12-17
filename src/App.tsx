@@ -19,6 +19,8 @@ import { LoadingBlock } from "./components/Status";
 // Sign-in pages are loaded only when opened, so shoppers never download Clerk's code
 const AuthLayout = lazy(() => import("./auth/AuthLayout"));
 const AccountPage = lazy(() => import("./pages/account/AccountPage"));
+const SignInPage = lazy(() => import("./pages/account/SignInPage"));
+const SignUpPage = lazy(() => import("./pages/account/SignUpPage"));
 const AdminPage = lazy(() => import("./pages/admin/AdminPage"));
 
 function ScrollToTop() {
@@ -60,6 +62,8 @@ export default function App() {
           >
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/account" element={<AccountPage />} />
+            <Route path="/sign-in" element={<SignInPage />} />
+            <Route path="/sign-up" element={<SignUpPage />} />
             <Route path="/admin" element={<AdminPage />} />
           </Route>
           <Route path="*" element={<NotFound />} />

@@ -76,7 +76,7 @@ function AdminSignIn() {
           appearance={{ elements: { footerAction: { display: "none" } } }}
         />
       </div>
-      <Link to="/account" className="btn btn-outline admin-back">
+      <Link to="/sign-in" className="btn btn-outline admin-back">
         <span aria-hidden="true">←</span> Sign in as a customer
       </Link>
     </div>

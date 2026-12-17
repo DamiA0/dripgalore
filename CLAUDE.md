@@ -102,9 +102,12 @@ Done so far (worker/ is split into index.ts router, admin.ts, auth.ts, usage.ts,
   in wrangler.jsonc "vars" (Worker)
 - Sign-in pages share one lazy-loaded layout, src/auth/AuthLayout.tsx (ClerkProvider wired to
   react-router), so Clerk's code is only downloaded on /account and /admin:
-  - /account (src/pages/account/): customer sign in / sign up in one box (<SignIn withSignUp>),
-    password + "Forgot password?" + Google (configured in the Clerk dashboard), then a signed-in
-    account view; "Admin login" link to /admin
+  - Customer pages (src/pages/account/, shared bits in authShared.tsx): /sign-in (<SignIn>: password,
+    "Forgot password?", Google, small lock to /admin), /sign-up (<SignUp>), and /account (signed-in
+    account + order history; signed out it redirects to /sign-in). Sign-in and sign-up link to each
+    other and keep ?next=checkout
+  - AuthLayout gives Clerk the router's navigator (UNSAFE_NavigationContext), not useNavigate():
+    under StrictMode the navigate() Clerk keeps from the first render ignores every call
   - /admin (src/pages/admin/): Products tab (search, toggle New/Visible, add/edit form) and Orders tab.
     Customers can sign in here too but the Worker returns 403 unless their email is in ADMIN_EMAILS
   - Always set forceRedirectUrl on <SignIn>: Clerk's default destination is the homepage
@@ -121,7 +124,7 @@ Done so far (worker/ is split into index.ts router, admin.ts, auth.ts, usage.ts,
   inside AuthLayout; if signed in it sends the Clerk token and the Worker stores the VERIFIED user id
   (auth.ts getSignedInUserId, never throws: guest on any problem). GET /api/account/orders
   (worker/account.ts) returns only that user's paid_test orders; shared item query in worker/orders.ts.
-  /account?next=checkout sends people back to checkout after signing in (allow-listed, no open redirect)
+  /sign-in?next=checkout and /sign-up?next=checkout send people back to checkout afterwards (allow-listed, no open redirect)
 - Local Playwright runs 3 workers (more swamps a freshly started dev server)
 Still to do:
 - (none left in Phase 10)
