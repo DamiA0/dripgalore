@@ -4,6 +4,7 @@ import { FAQS } from "../src/data/faq";
 import { handleAdmin } from "./admin";
 import { type Env, type OrderRow, type ProductRow, clean, toProduct } from "./shared";
 import { claimAiRequest, secondsUntilReset } from "./usage";
+import { verifyTurnstile } from "./turnstile";
 
 const MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
 const MAX_QUESTION_LENGTH = 300;
@@ -69,9 +70,9 @@ function productFactsText(p: ProductRow | null): string {
 const FAQ_TEXT = FAQS.map((f) => `Q: ${f.question}\nA: ${f.answer}`).join("\n\n");
 
 async function handleAsk(request: Request, env: Env): Promise<Response> {
-  let body: { question?: unknown; productId?: unknown };
+  let body: { question?: unknown; productId?: unknown; token?: unknown };
   try {
-    body = (await request.json()) as { question?: unknown; productId?: unknown };
+    body = (await request.json()) as { question?: unknown; productId?: unknown; token?: unknown };
   } catch {
     return Response.json({ answer: null, error: "Invalid request" }, { status: 400 });
   }
@@ -81,10 +82,16 @@ async function handleAsk(request: Request, env: Env): Promise<Response> {
     return Response.json({ answer: null, error: "Question is empty" }, { status: 400 });
   }
 
+  // Bot check first (Cloudflare Turnstile), so bots can't use up the daily limits below
+  const ip = request.headers.get("CF-Connecting-IP");
+  const human = await verifyTurnstile(env, body.token, ip);
+  if (!human.ok) {
+    return Response.json({ answer: null, error: human.error }, { status: human.status });
+  }
+
   // Daily limits protect the free Workers AI allowance. When a limit is hit the website
   // simply shows its scripted fallback answer instead.
-  const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-  const allowance = await claimAiRequest(env.DB, ip);
+  const allowance = await claimAiRequest(env.DB, ip ?? "unknown");
   if (!allowance.ok) {
     return Response.json(
       {

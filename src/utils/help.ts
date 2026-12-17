@@ -80,13 +80,14 @@ export function scriptedAnswer(question: string, product?: Product): string {
   return scriptedMatch(question, product) ?? FALLBACK_ANSWER;
 }
 
-// Ask the back end's AI. Returns null if it's unavailable for any reason.
-export async function askAI(question: string, product?: Product): Promise<string | null> {
+// Ask the back end's AI. `token` is the Turnstile bot-check token (src/utils/turnstile.ts).
+// Returns null if the AI is unavailable for any reason.
+export async function askAI(question: string, product: Product | undefined, token: string): Promise<string | null> {
   try {
     const res = await fetch("/api/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, productId: product?.id }),
+      body: JSON.stringify({ question, productId: product?.id, token }),
     });
     if (!res.ok) return null;
     const data = (await res.json()) as { answer?: string | null };

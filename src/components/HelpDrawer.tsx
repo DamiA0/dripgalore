@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Product } from "../data/products";
 import { FALLBACK_ANSWER, askAI, scriptedMatch } from "../utils/help";
+import { getTurnstileToken } from "../utils/turnstile";
 import { formatPrice } from "../utils/catalogue";
 import ProductImage from "./ProductImage";
 import { CloseIcon } from "./Icons";
@@ -38,6 +39,7 @@ export default function HelpDrawer({ open, onClose, product }: Props) {
   const endRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
+  const turnstileRef = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<Message[]>(() => [
     {
       from: "bot",
@@ -73,9 +75,10 @@ export default function HelpDrawer({ open, onClose, product }: Props) {
       return;
     }
 
-    // 2. Otherwise ask the AI (free Cloudflare Workers AI)
+    // 2. Otherwise ask the AI (free Cloudflare Workers AI), after a quick bot check (Turnstile)
     setThinking(true);
-    const aiAnswer = await askAI(q, product);
+    const token = turnstileRef.current ? await getTurnstileToken(turnstileRef.current) : null;
+    const aiAnswer = token ? await askAI(q, product, token) : null;
     setThinking(false);
     setMessages((m) => [
       ...m,
@@ -137,6 +140,9 @@ export default function HelpDrawer({ open, onClose, product }: Props) {
             </button>
           ))}
         </div>
+
+        {/* Cloudflare's bot check: empty and invisible unless it needs you to tick a box */}
+        <div ref={turnstileRef} className="help-turnstile" />
 
         <form
           className="help-form"

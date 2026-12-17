@@ -68,6 +68,12 @@ export function PrivacyPage() {
         switched on, your question and the product details are sent to Cloudflare to generate a
         reply. Please don't include personal information in your questions.
       </p>
+      <p>
+        Before a question goes to the AI, Cloudflare Turnstile runs a quick check that you're a
+        person rather than a bot. It's usually invisible and only shows a tick box if it can't
+        tell. It doesn't use advertising or tracking cookies, and Cloudflare's privacy policy
+        applies to that check.
+      </p>
 
       <h2>Checkout</h2>
       <p>

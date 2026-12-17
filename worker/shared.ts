@@ -10,6 +10,8 @@ export interface Env {
   CLERK_PUBLISHABLE_KEY?: string;
   CLERK_SECRET_KEY?: string;
   ADMIN_EMAILS?: string;
+  // Cloudflare Turnstile bot check for /api/ask (secret; the site key is public)
+  TURNSTILE_SECRET_KEY?: string;
 }
 
 // A product as stored in the database

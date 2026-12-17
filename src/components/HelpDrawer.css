@@ -58,3 +58,5 @@ body:has(dialog[open]) { overflow: hidden; } /* stop the page scrolling behind *
 .bubble.thinking { color: var(--muted); font-style: italic; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .45; } }
 .chip-btn:disabled { opacity: .5; cursor: not-allowed; }
+/* Turnstile bot check: takes no space until Cloudflare shows a tick box */
+.help-turnstile:not(:empty) { display: flex; justify-content: center; padding: .5rem 0; }
