@@ -1,0 +1,13 @@
+# Copy this file to .dev.vars (git-ignored) and fill in your own TEST keys.
+# Never commit .dev.vars. Live values are set with: npx wrangler secret put NAME
+
+# Stripe, TEST mode only (the Worker refuses to run with anything but an sk_test_ key)
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+
+# Clerk sign-in (dashboard -> API keys). Admins are the verified emails listed here.
+CLERK_SECRET_KEY=sk_test_...
+ADMIN_EMAILS=you@example.com
+
+# Cloudflare Turnstile: this is Cloudflare's public "always passes" test secret, fine for local use
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA

@@ -24,6 +24,8 @@ dist-ssr
 *.sw?
 .wrangler
 .dev.vars*
+# ...except the example, which only has placeholders
+!.dev.vars.example
 
 # Playwright
 test-results
