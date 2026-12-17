@@ -110,8 +110,14 @@ Done so far (worker/ is split into index.ts router, admin.ts, auth.ts, usage.ts,
   - Admin login has no sign-up, and a non-admin who signs in there is signed straight back out
     ("That account doesn't have admin access"), using a 10-minute sessionStorage marker
     (dg-admin-signin-attempt). Customers already signed in on /account just see "No access"
+- Turnstile bot check on /api/ask (worker/turnstile.ts, src/utils/turnstile.ts): only loaded when a
+  question needs the AI; the Worker verifies the one-time token (action "ask") with Cloudflare BEFORE
+  the daily caps. Fails closed: no token/secret -> 403/503 and the drawer shows the scripted answer.
+  Site key is public (VITE_TURNSTILE_SITE_KEY in .env); secret TURNSTILE_SECRET_KEY. Local dev uses
+  Cloudflare's always-pass test keys (1x00000000000000000000AA / 1x0000000000000000000000000000000AA
+  in .dev.vars). Automated browsers (Playwright) don't get past the real check on the live site
+- Local Playwright runs 3 workers (more swamps a freshly started dev server)
 Still to do:
-- Protect /api/ask: Cloudflare Turnstile + per-IP and global daily caps (e.g. a D1 ai_usage table)
 - 10b: customer sign-in done; still to do: order history linked to the Clerk user id
 
 ### Phase 11: Presentation
