@@ -11,6 +11,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
+  // A few browsers at a time: with one per CPU core, a freshly started dev server is swamped and
+  // the first pages time out while still "Loading" (it is also faster overall)
+  workers: isCI ? undefined : 3,
   reporter: isCI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
