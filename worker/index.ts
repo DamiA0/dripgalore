@@ -1,41 +1,9 @@
 // DripGalore back end (Cloudflare Worker). Handles everything under /api/.
 import Stripe from "stripe";
 import { FAQS } from "../src/data/faq";
-
-interface Env {
-  DB: D1Database;
-  AI: { run: (model: string, input: unknown) => Promise<unknown> };
-  STRIPE_SECRET_KEY: string;
-  STRIPE_WEBHOOK_SECRET: string;
-}
-
-// A product as stored in the database
-interface ProductRow {
-  id: number;
-  slug: string;
-  name: string;
-  section: string;
-  category: string;
-  price: number;
-  was_price: number | null;
-  colours: string;
-  sizes: string;
-  description: string;
-  fit: string;
-  fabric: string;
-  is_new: number;
-  popularity: number;
-}
-
-interface OrderRow {
-  id: string;
-  created_at: string;
-  status: string;
-  subtotal: number;
-  delivery: number;
-  total: number;
-  stripe_session_id: string | null;
-}
+import { handleAdmin } from "./admin";
+import { type Env, type OrderRow, type ProductRow, clean, toProduct } from "./shared";
+import { claimAiRequest, secondsUntilReset } from "./usage";
 
 const MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
 const MAX_QUESTION_LENGTH = 300;
@@ -46,29 +14,6 @@ const DELIVERY_FEE = 399;
 
 const formatPrice = (pence: number) => `£${(pence / 100).toFixed(2)}`;
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-const clean = (value: unknown, max = 200): string =>
-  typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
-
-// Turn a database row into the shape the website uses
-function toProduct(r: ProductRow) {
-  return {
-    id: String(r.id),
-    slug: r.slug,
-    name: r.name,
-    section: r.section,
-    category: r.category,
-    price: r.price,
-    wasPrice: r.was_price ?? undefined,
-    colours: JSON.parse(r.colours) as string[],
-    sizes: JSON.parse(r.sizes) as string[],
-    description: r.description,
-    fit: r.fit,
-    fabric: r.fabric,
-    isNew: r.is_new === 1,
-    popularity: r.popularity,
-  };
-}
 
 function stripeClient(env: Env): Stripe {
   return new Stripe(env.STRIPE_SECRET_KEY, { httpClient: Stripe.createFetchHttpClient() });
@@ -134,6 +79,23 @@ async function handleAsk(request: Request, env: Env): Promise<Response> {
   const question = clean(body.question, MAX_QUESTION_LENGTH);
   if (question.length < 2) {
     return Response.json({ answer: null, error: "Question is empty" }, { status: 400 });
+  }
+
+  // Daily limits protect the free Workers AI allowance. When a limit is hit the website
+  // simply shows its scripted fallback answer instead.
+  const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  const allowance = await claimAiRequest(env.DB, ip);
+  if (!allowance.ok) {
+    return Response.json(
+      {
+        answer: null,
+        limited: true,
+        error: allowance.reason === "visitor"
+          ? "You've reached today's limit for AI answers. Please try the Help centre."
+          : "The AI assistant has reached today's limit. Please try the Help centre.",
+      },
+      { status: 429, headers: { "Retry-After": String(secondsUntilReset()) } }
+    );
   }
 
   // Look the product up in OUR database: never trust product details sent by the browser
@@ -388,6 +350,7 @@ export default {
       if (pathname === "/api/checkout" && method === "POST") return await handleCheckout(request, env);
       if (pathname === "/api/checkout/session" && method === "GET") return await handleOrderLookup(url, env);
       if (pathname === "/api/stripe-webhook" && method === "POST") return await handleWebhook(request, env);
+      if (pathname.startsWith("/api/admin/")) return await handleAdmin(request, env, url);
 
       return Response.json({ error: "Not found" }, { status: 404 });
     } catch (err) {

@@ -86,6 +86,15 @@ DONE:
 NEXT, starting here:
 
 ### Phase 10: Admin area and hardening
+Done so far (worker/ is split into index.ts router, admin.ts, auth.ts, usage.ts, validate.ts, shared.ts):
+- AI caps: migrations/0003_ai_usage.sql + worker/usage.ts. 20 questions per visitor and 300 per site
+  per UTC day; visitor key is a SHA-256 of date + IP (no raw IPs stored); 429 + Retry-After when hit
+- Admin API (worker/admin.ts): GET /api/admin/me, GET/POST /api/admin/products,
+  PATCH /api/admin/products/:id (partial; active=false hides), GET /api/admin/orders?page=&status=.
+  Input checked by worker/validate.ts (unit tested). Colours/sizes live in src/data/options.ts
+- worker/auth.ts requireAdmin() is a STUB that refuses everyone (503) until Clerk is added.
+  Local-only testing: ADMIN_DEV_BYPASS=1 in .dev.vars, honoured only for localhost requests
+Still to do:
 - Admin sign-in with Clerk (free Hobby plan): /admin page in React, protected
 - Worker verifies the Clerk session JWT and allow-lists my email for /api/admin/*
 - Admin features: list/create/edit products (price, sale price, new flag), hide via `active = 0`,
