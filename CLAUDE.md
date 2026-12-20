@@ -110,6 +110,13 @@ Done so far (worker/ is split into index.ts router, admin.ts, auth.ts, usage.ts,
     first name + surname (Clerk fields: "First and last name" must be on in the Clerk dashboard) and an
     optional phone number kept UNVERIFIED in user.unsafeMetadata.phone (Clerk's SMS checks are paid).
     Checks in src/utils/profile.ts (unit tested). /account greets by first name and no longer shows the email
+  - /sign-up is OUR form (useSignUp signals API: signUp.password -> verifications.sendEmailCode ->
+    verifyEmailCode -> finalize). All required: first name, surname, email, phone, password.
+    Google: signUp.sso -> /sso-callback (HandleSSOCallback) -> /account/complete. If Google gives no name,
+    /sign-up shows a "Nearly there" step (signUp.update). Names are required in the Clerk dashboard too
+  - "Fully made" = isProfileComplete (names + valid phone). Incomplete signed-in accounts are sent to
+    /account/complete (RequireComplete / GoOn in authShared.tsx). The Worker (getSignedInCustomer)
+    treats them as guests at checkout and returns 403 from /api/account/orders
   - AuthLayout gives Clerk the router's navigator (UNSAFE_NavigationContext), not useNavigate():
     under StrictMode the navigate() Clerk keeps from the first render ignores every call
   - /admin (src/pages/admin/): Products tab (search, toggle New/Visible, add/edit form) and Orders tab.

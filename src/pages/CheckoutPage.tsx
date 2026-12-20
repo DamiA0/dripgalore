@@ -7,6 +7,7 @@ import { LoadingBlock } from "../components/Status";
 import { COLOURS, type ColourKey } from "../data/products";
 import { basketLines, basketTotals } from "../utils/basket";
 import { formatPrice } from "../utils/catalogue";
+import { isProfileComplete } from "../utils/profile";
 import "./CheckoutPage.css";
 
 export default function CheckoutPage() {
@@ -102,6 +103,16 @@ function AccountNote() {
   const { isLoaded, isSignedIn } = useAuth();
   const { user } = useUser();
   if (!isLoaded) return null;
+
+  // Signed in, but the account has no name or phone number yet: the Worker won't save the order to it
+  if (isSignedIn && !isProfileComplete(user)) {
+    return (
+      <p className="checkout-account">
+        <Link to="/account/complete?next=checkout">Finish creating your account</Link> to save this order
+        to it (optional). Otherwise it's placed as a guest order.
+      </p>
+    );
+  }
 
   return isSignedIn ? (
     <p className="checkout-account">

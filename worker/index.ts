@@ -3,7 +3,7 @@ import Stripe from "stripe";
 import { FAQS } from "../src/data/faq";
 import { handleAccount } from "./account";
 import { handleAdmin } from "./admin";
-import { getSignedInUserId } from "./auth";
+import { getSignedInCustomer } from "./auth";
 import { type Env, type OrderRow, type ProductRow, clean, toProduct } from "./shared";
 import { claimAiRequest, secondsUntilReset } from "./usage";
 import { verifyTurnstile } from "./turnstile";
@@ -201,9 +201,10 @@ async function handleCheckout(request: Request, env: Env): Promise<Response> {
   const delivery = subtotal >= FREE_DELIVERY_FROM ? 0 : DELIVERY_FEE;
   const total = subtotal + delivery;
   const orderId = `DG-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-  // Signed-in customers get the order saved to their account (checked with Clerk, never taken
-  // from the request body). Guests, or a sign-in that can't be checked, carry on as a guest.
-  const userId = await getSignedInUserId(request, env);
+  // Signed-in customers with a finished account (name + phone) get the order saved to it, checked
+  // with Clerk, never taken from the request body. Everyone else carries on as a guest.
+  const customer = await getSignedInCustomer(request, env);
+  const userId = customer?.complete ? customer.userId : null;
 
   // Save the order as "pending" before sending the customer to Stripe
   await env.DB.batch([

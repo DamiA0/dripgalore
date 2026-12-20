@@ -4,7 +4,7 @@ import { Link, Navigate } from "react-router-dom";
 import { ClerkLoading, Show, SignOutButton, useClerk, useUser } from "@clerk/react";
 import { LoadingBlock } from "../../components/Status";
 import OrderHistory from "./OrderHistory";
-import { AdminLock, useAfterSignIn, useCustomerAuthPage } from "./authShared";
+import { AdminLock, RequireComplete, useAfterSignIn, useCustomerAuthPage } from "./authShared";
 import "./Account.css";
 
 export default function AccountPage() {
@@ -23,8 +23,11 @@ export default function AccountPage() {
       </Show>
 
       <Show when="signed-in">
-        <SignedInAccount />
-        <AdminLock />
+        {/* An account without a name or phone number isn't finished yet */}
+        <RequireComplete>
+          <SignedInAccount />
+          <AdminLock />
+        </RequireComplete>
       </Show>
     </div>
   );

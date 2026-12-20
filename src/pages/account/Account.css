@@ -48,9 +48,28 @@
 .profile-status { min-height: 1.5em; margin-bottom: 1rem; color: #1e6b3a; font-weight: 600; }
 .profile-form { display: grid; gap: 1.1rem; margin-top: 1.25rem; }
 .profile-email small { color: var(--muted); }
-.profile-field { display: grid; gap: .3rem; font-weight: 700; font-size: .95rem; }
+.profile-field { display: grid; gap: .3rem; font-weight: 700; font-size: .95rem; min-width: 0; }
 .profile-field small { font-weight: 400; color: var(--muted); }
-.profile-field input { padding: .65rem .8rem; border: 1px solid #b5b5b5; border-radius: var(--radius); font: inherit; font-weight: 400; }
+.profile-field input { width: 100%; min-width: 0; box-sizing: border-box; padding: .65rem .8rem; border: 1px solid #b5b5b5; border-radius: var(--radius); font: inherit; font-weight: 400; }
 .profile-field input[aria-invalid="true"] { border-color: #b3261e; }
 .profile-field-error { color: #b3261e; font-weight: 400; font-size: .9rem; }
 .profile-error { background: #fdecea; color: #8a1c13; padding: .8rem 1rem; border-radius: var(--radius); }
+
+/* ========== Sign-up form and "Finish creating your account" ========== */
+.signup-card {
+  width: 100%; max-width: 440px; border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 1.5rem; text-align: left; background: #fff;
+}
+.signup-card h2 { font-size: 1.2rem; margin-bottom: .4rem; }
+.signup-card .profile-form { margin-top: 0; }
+.signup-card .btn[type="submit"] { width: 100%; }
+.signup-text { color: var(--muted); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.signup-google { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: .6rem; }
+.signup-or { display: flex; align-items: center; gap: .75rem; color: var(--muted); margin: 1rem 0; font-size: .9rem; }
+.signup-or::before, .signup-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.signup-names { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem .75rem; }
+@media (max-width: 420px) { .signup-names { grid-template-columns: 1fr; } }
+.signup-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; font-size: .95rem; }
+.signup-switch { margin-top: 1.25rem; text-align: center; color: var(--muted); }
+.signup-switch a { color: var(--ink); font-weight: 600; }
+.auth-centre.profile { margin-inline: auto; }

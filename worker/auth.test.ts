@@ -8,6 +8,8 @@ const clerk = vi.hoisted(() => ({
   broken: false, // simulate Clerk being unreachable
   calls: 0,
   emails: [] as { emailAddress: string; verification: { status: string } | null }[],
+  profile: {} as { firstName?: string | null; lastName?: string | null; unsafeMetadata?: Record<string, unknown> },
+  getUserCalls: 0,
 }));
 
 vi.mock("@clerk/backend", () => ({
@@ -19,11 +21,16 @@ vi.mock("@clerk/backend", () => ({
         ? { isAuthenticated: true, toAuth: () => ({ userId: clerk.signedInUserId }) }
         : { isAuthenticated: false };
     },
-    users: { getUser: async () => ({ emailAddresses: clerk.emails }) },
+    users: {
+      getUser: async () => {
+        clerk.getUserCalls++;
+        return { emailAddresses: clerk.emails, ...clerk.profile };
+      },
+    },
   }),
 }));
 
-const { getSignedInUserId, parseAllowList, requireAdmin } = await import("./auth");
+const { getSignedInCustomer, parseAllowList, requireAdmin } = await import("./auth");
 
 const configured = (allow = "owner@example.com"): Env =>
   ({ CLERK_SECRET_KEY: "sk_test_x", CLERK_PUBLISHABLE_KEY: "pk_test_x", ADMIN_EMAILS: allow }) as Env;
@@ -48,6 +55,8 @@ beforeEach(() => {
   clerk.emails = [];
   clerk.broken = false;
   clerk.calls = 0;
+  clerk.profile = {};
+  clerk.getUserCalls = 0;
 });
 
 describe("parseAllowList", () => {
@@ -102,31 +111,51 @@ describe("requireAdmin", () => {
   });
 });
 
-describe("getSignedInUserId (customers)", () => {
-  it("gives the signed-in customer's id, whatever their email", async () => {
+describe("getSignedInCustomer", () => {
+  const finished = { firstName: "Sam", lastName: "Smith", unsafeMetadata: { phone: "07700900123" } };
+
+  it("gives a finished customer's id, whatever their email", async () => {
     signInAs(verified("customer@example.com"));
-    expect(await getSignedInUserId(request(), configured())).toBe(clerk.signedInUserId);
+    clerk.profile = finished;
+    expect(await getSignedInCustomer(request(), configured())).toEqual({ userId: clerk.signedInUserId, complete: true });
+  });
+
+  it("marks an account without a name or phone number as not finished", async () => {
+    signInAs(verified("customer@example.com"));
+    clerk.profile = { firstName: "Sam", lastName: "Smith" }; // e.g. just signed up with Google
+    expect(await getSignedInCustomer(request(), configured())).toEqual({ userId: clerk.signedInUserId, complete: false });
+    clerk.profile = { ...finished, firstName: null };
+    expect((await getSignedInCustomer(request(), configured()))?.complete).toBe(false);
+  });
+
+  it("notices straight away when an account is finished, then remembers it", async () => {
+    signInAs(verified("customer@example.com"));
+    expect((await getSignedInCustomer(request(), configured()))?.complete).toBe(false);
+    clerk.profile = finished;
+    expect((await getSignedInCustomer(request(), configured()))?.complete).toBe(true);
+    expect((await getSignedInCustomer(request(), configured()))?.complete).toBe(true);
+    expect(clerk.getUserCalls).toBe(2); // the third check was remembered
   });
 
   it("is null for a guest with no token, without asking Clerk", async () => {
     const guest = new Request("https://dripgalore.fsdportfolio.com/api/checkout", { method: "POST" });
-    expect(await getSignedInUserId(guest, configured())).toBeNull();
+    expect(await getSignedInCustomer(guest, configured())).toBeNull();
     expect(clerk.calls).toBe(0);
   });
 
   it("is null for an invalid or expired token", async () => {
-    expect(await getSignedInUserId(request(), configured())).toBeNull();
+    expect(await getSignedInCustomer(request(), configured())).toBeNull();
   });
 
   it("is null when Clerk isn't configured", async () => {
     signInAs(verified("customer@example.com"));
-    expect(await getSignedInUserId(request(), {} as Env)).toBeNull();
+    expect(await getSignedInCustomer(request(), {} as Env)).toBeNull();
   });
 
   it("treats a Clerk outage as a guest instead of failing checkout", async () => {
     signInAs(verified("customer@example.com"));
     clerk.broken = true;
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await getSignedInUserId(request(), configured())).toBeNull();
+    expect(await getSignedInCustomer(request(), configured())).toBeNull();
   });
 });

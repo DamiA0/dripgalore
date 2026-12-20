@@ -19,6 +19,8 @@ import { LoadingBlock } from "./components/Status";
 // Sign-in pages are loaded only when opened, so shoppers never download Clerk's code
 const AuthLayout = lazy(() => import("./auth/AuthLayout"));
 const AccountPage = lazy(() => import("./pages/account/AccountPage"));
+const CompleteAccountPage = lazy(() => import("./pages/account/CompleteAccountPage"));
+const SsoCallbackPage = lazy(() => import("./pages/account/SsoCallbackPage"));
 const ProfilePage = lazy(() => import("./pages/account/ProfilePage"));
 const SignInPage = lazy(() => import("./pages/account/SignInPage"));
 const SignUpPage = lazy(() => import("./pages/account/SignUpPage"));
@@ -64,6 +66,8 @@ export default function App() {
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/account/profile" element={<ProfilePage />} />
+            <Route path="/account/complete" element={<CompleteAccountPage />} />
+            <Route path="/sso-callback" element={<SsoCallbackPage />} />
             <Route path="/sign-in" element={<SignInPage />} />
             <Route path="/sign-up" element={<SignUpPage />} />
             <Route path="/admin" element={<AdminPage />} />

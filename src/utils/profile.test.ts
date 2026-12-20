@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkName, checkPhone, NAME_MAX } from "./profile";
+import { checkEmail, checkName, checkPassword, checkPhone, isProfileComplete, NAME_MAX, phoneOf } from "./profile";
 
 describe("checkName", () => {
   it("accepts normal names and tidies spaces", () => {
@@ -18,8 +18,8 @@ describe("checkName", () => {
 });
 
 describe("checkPhone", () => {
-  it("allows it to be left blank", () => {
-    expect(checkPhone("  ")).toEqual({ value: "" });
+  it("is required", () => {
+    expect(checkPhone("  ")).toEqual({ error: "Enter your phone number." });
   });
 
   it("accepts UK and international numbers, removing spacing", () => {
@@ -33,5 +33,49 @@ describe("checkPhone", () => {
     expect(checkPhone("0770090012345678")).toHaveProperty("error");
     expect(checkPhone("call me")).toHaveProperty("error");
     expect(checkPhone("07700+900123")).toHaveProperty("error");
+  });
+});
+
+describe("checkEmail", () => {
+  it("accepts a normal address, trimmed", () => {
+    expect(checkEmail(" sam@example.co.uk ")).toEqual({ value: "sam@example.co.uk" });
+  });
+
+  it("rejects blank and malformed addresses", () => {
+    expect(checkEmail("")).toEqual({ error: "Enter your email address." });
+    for (const bad of ["sam", "sam@", "sam@example", "sam smith@example.com", "@example.com"]) {
+      expect(checkEmail(bad)).toHaveProperty("error");
+    }
+  });
+});
+
+describe("checkPassword", () => {
+  it("needs 8 to 72 characters", () => {
+    expect(checkPassword("")).toEqual({ error: "Enter a password." });
+    expect(checkPassword("short")).toHaveProperty("error");
+    expect(checkPassword("a".repeat(73))).toHaveProperty("error");
+    expect(checkPassword("long enough")).toEqual({ value: "long enough" });
+  });
+});
+
+describe("isProfileComplete", () => {
+  const full = { firstName: "Sam", lastName: "Smith", unsafeMetadata: { phone: "07700900123" } };
+
+  it("is true with both names and a valid phone number", () => {
+    expect(isProfileComplete(full)).toBe(true);
+  });
+
+  it("is false if anything is missing or the phone is invalid", () => {
+    expect(isProfileComplete(null)).toBe(false);
+    expect(isProfileComplete({ ...full, firstName: null })).toBe(false);
+    expect(isProfileComplete({ ...full, lastName: "  " })).toBe(false);
+    expect(isProfileComplete({ ...full, unsafeMetadata: {} })).toBe(false);
+    expect(isProfileComplete({ ...full, unsafeMetadata: { phone: 7700900123 } })).toBe(false);
+    expect(isProfileComplete({ ...full, unsafeMetadata: { phone: "not a phone" } })).toBe(false);
+  });
+
+  it("reads the phone number safely", () => {
+    expect(phoneOf(undefined)).toBe("");
+    expect(phoneOf({ phone: "07700900123" })).toBe("07700900123");
   });
 });

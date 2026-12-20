@@ -1,9 +1,8 @@
 // /sign-in: customers sign in (Clerk handles passwords, Google and "Forgot password?").
 // Creating an account is its own page, /sign-up. Admin sign-in is the small lock.
-import { Navigate } from "react-router-dom";
 import { ClerkLoading, Show, SignIn } from "@clerk/react";
 import { LoadingBlock } from "../../components/Status";
-import { AdminLock, useAfterSignIn, useCustomerAuthPage } from "./authShared";
+import { AdminLock, GoOn, useAfterSignIn, useCustomerAuthPage } from "./authShared";
 import "./Account.css";
 
 export default function SignInPage() {
@@ -36,9 +35,10 @@ export default function SignInPage() {
       </Show>
 
       <Show when="signed-in">
-        {/* Already signed in (or just did): move on. Done here because the sign-in box disappears
-            the moment you're signed in, sometimes before Clerk's own redirect runs. */}
-        <Navigate to={afterSignIn} replace />
+        {/* Already signed in (or just did): move on, via "Finish creating your account" if the
+            account has no name or phone number yet (e.g. a new "Continue with Google"). Done here
+            because the sign-in box disappears the moment you're signed in. */}
+        <GoOn to={afterSignIn} nextQuery={nextQuery} />
       </Show>
     </div>
   );

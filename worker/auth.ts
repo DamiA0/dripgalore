@@ -4,6 +4,7 @@
 // 3. We look up the user's VERIFIED email addresses and compare them with the ADMIN_EMAILS secret.
 // Anything missing or wrong means "no": the admin API never opens by accident.
 import type { ClerkClient } from "@clerk/backend";
+import { isProfileComplete } from "../src/utils/profile";
 import type { Env } from "./shared";
 
 export interface Admin {
@@ -60,12 +61,29 @@ async function authenticate(request: Request, env: Env) {
   return { clerk, userId: state.isAuthenticated ? state.toAuth().userId : null };
 }
 
-// For customer features: who is signed in, or null for a guest. Never throws, so a sign-in
-// problem can't stop someone checking out as a guest.
-export async function getSignedInUserId(request: Request, env: Env): Promise<string | null> {
+export interface Customer {
+  userId: string;
+  /** Has a first name, surname and phone number. Until then the account isn't "fully made". */
+  complete: boolean;
+}
+
+// Finished accounts are remembered for a few minutes. Unfinished ones aren't, so the moment
+// someone finishes their account it counts.
+const completeUntil = new Map<string, number>();
+
+// For customer features: who is signed in (and whether their account is finished), or null for
+// a guest. Never throws, so a sign-in problem can't stop someone checking out as a guest.
+export async function getSignedInCustomer(request: Request, env: Env): Promise<Customer | null> {
   if (!clerkConfigured(env) || !request.headers.get("Authorization")) return null;
   try {
-    return (await authenticate(request, env)).userId;
+    const { clerk, userId } = await authenticate(request, env);
+    if (!userId) return null;
+    if ((completeUntil.get(userId) ?? 0) > Date.now()) return { userId, complete: true };
+
+    // Read the details from Clerk itself, never from anything the browser sends
+    const complete = isProfileComplete(await clerk.users.getUser(userId));
+    if (complete) completeUntil.set(userId, Date.now() + CACHE_MS);
+    return { userId, complete };
   } catch (err) {
     console.error("Clerk sign-in check failed", err);
     return null;

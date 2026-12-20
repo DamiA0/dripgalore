@@ -5,3 +5,4 @@ Disallow: /account
 Disallow: /checkout
 Disallow: /sign-in
 Disallow: /sign-up
+Disallow: /sso-callback

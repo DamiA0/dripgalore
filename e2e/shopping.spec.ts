@@ -112,6 +112,39 @@ test("the profile page is only shown to signed-in customers", async ({ page }) =
   await expect(page.getByRole("heading", { level: 1, name: "Sign in", exact: true })).toBeVisible();
 });
 
+test("the sign-up form needs every detail before it contacts Clerk", async ({ page }) => {
+  await page.goto("/sign-up");
+  const form = page.getByRole("form", { name: "Create an account" });
+  await form.getByRole("button", { name: "Continue" }).click();
+
+  // Nothing filled in: a message for every field, and we stay on the form
+  await expect(form.getByText("Enter your first name.")).toBeVisible();
+  await expect(form.getByText("Enter your surname.")).toBeVisible();
+  await expect(form.getByText("Enter your email address.")).toBeVisible();
+  await expect(form.getByText("Enter your phone number.")).toBeVisible();
+  await expect(form.getByText("Enter a password.")).toBeVisible();
+  await expect(form.getByLabel("First name")).toBeFocused();
+
+  // Filled in, but the phone number, email and password aren't valid
+  await form.getByLabel("First name").fill("Sam");
+  await form.getByLabel("Surname").fill("Smith");
+  await form.getByLabel("Email address").fill("sam@example");
+  await form.getByLabel(/^Phone number/).fill("12345");
+  await form.getByLabel(/^Password/).fill("short");
+  await form.getByRole("button", { name: "Continue" }).click();
+  await expect(form.getByText("Enter your first name.")).toHaveCount(0);
+  await expect(form.getByText(/valid email address/)).toBeVisible();
+  await expect(form.getByText(/valid phone number/)).toBeVisible();
+  await expect(form.getByText(/at least 8 characters\./)).toBeVisible();
+  await expect(form.getByLabel("Email address")).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toHaveCount(0);
+});
+
+test("finishing an account is only for signed-in customers", async ({ page }) => {
+  await page.goto("/account/complete?next=checkout");
+  await expect(page).toHaveURL(/\/sign-in\?next=checkout$/);
+});
+
 test("sign in and create an account are separate pages that link to each other", async ({ page }) => {
   // Starting from checkout, both pages remember to send you back there afterwards
   await page.goto("/sign-in?next=checkout");
