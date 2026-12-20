@@ -105,6 +105,13 @@ test("the account icon leads to sign in, with a separate admin login", async ({ 
   await expect(page).toHaveURL(/\/admin$/);
 });
 
+test("the profile page is only shown to signed-in customers", async ({ page }) => {
+  await page.goto("/account/profile");
+  // Signed out: sent to sign in, and brought back to the profile afterwards
+  await expect(page).toHaveURL(/\/sign-in\?next=profile$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+});
+
 test("sign in and create an account are separate pages that link to each other", async ({ page }) => {
   // Starting from checkout, both pages remember to send you back there afterwards
   await page.goto("/sign-in?next=checkout");

@@ -105,7 +105,11 @@ Done so far (worker/ is split into index.ts router, admin.ts, auth.ts, usage.ts,
   - Customer pages (src/pages/account/, shared bits in authShared.tsx): /sign-in (<SignIn>: password,
     "Forgot password?", Google, small lock to /admin), /sign-up (<SignUp>), and /account (signed-in
     account + order history; signed out it redirects to /sign-in). Sign-in and sign-up link to each
-    other and keep ?next=checkout
+    other and keep ?next=checkout (or ?next=profile)
+  - /account/profile (ProfilePage.tsx): email (read-only; changed in Clerk's own "Manage account"),
+    first name + surname (Clerk fields: "First and last name" must be on in the Clerk dashboard) and an
+    optional phone number kept UNVERIFIED in user.unsafeMetadata.phone (Clerk's SMS checks are paid).
+    Checks in src/utils/profile.ts (unit tested). /account greets by first name and no longer shows the email
   - AuthLayout gives Clerk the router's navigator (UNSAFE_NavigationContext), not useNavigate():
     under StrictMode the navigate() Clerk keeps from the first render ignores every call
   - /admin (src/pages/admin/): Products tab (search, toggle New/Visible, add/edit form) and Orders tab.

@@ -5,7 +5,7 @@ import { LockIcon } from "../../components/Icons";
 
 // Where to go after signing in or up. Only our own checkout page is allowed (a ?next= that could
 // point anywhere would let someone craft a link that bounces people to another site).
-const AFTER_SIGN_IN: Record<string, string> = { checkout: "/checkout" };
+const AFTER_SIGN_IN: Record<string, string> = { checkout: "/checkout", profile: "/account/profile" };
 
 /** The page to land on afterwards, plus the "?next=..." to carry between sign in and sign up. */
 export function useAfterSignIn() {

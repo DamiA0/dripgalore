@@ -38,14 +38,13 @@ function SignedInAccount() {
   return (
     <section aria-labelledby="account-title">
       <h1 id="account-title" className="page-title">Your account</h1>
-      <p className="account-hello">
-        Hi {user.firstName ?? "there"}! You're signed in as <strong>{user.primaryEmailAddress?.emailAddress}</strong>.
-      </p>
+      <p className="account-hello">Hi {user.firstName || "there"}!</p>
 
       <OrderHistory />
 
       <div className="account-actions">
         <Link to="/shop" className="btn">Continue shopping</Link>
+        <Link to="/account/profile" className="btn btn-outline">Your profile</Link>
         <button type="button" className="btn btn-outline" onClick={() => openUserProfile()}>Manage account</button>
         <SignOutButton redirectUrl="/sign-in">
           <button type="button" className="btn btn-outline">Sign out</button>
