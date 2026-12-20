@@ -42,12 +42,26 @@ body:has(dialog[open]) { overflow: hidden; } /* stop the page scrolling behind *
 
 /* Floating "Help" button */
 .help-launcher {
-  position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 60;
-  display: flex; align-items: center; gap: .4rem;
-  background: var(--ink); color: var(--paper); padding: .75rem 1.2rem; border-radius: 999px;
-  font-weight: 700; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); transition: transform .15s;
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 60;
+  display: flex; align-items: center; justify-content: center;
+  height: 3.25rem; min-width: 3.25rem; padding: 0 .95rem; border-radius: 999px;
+  background: var(--ink); color: var(--paper); font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .22); transition: transform .15s, box-shadow .15s;
 }
-.help-launcher:hover { transform: translateY(-2px); }
+.help-launcher-icon { width: 1.4rem; height: 1.4rem; flex: none; }
+/* The word is always there for screen readers, but takes no space until shown */
+.help-launcher-text {
+  max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0;
+  transition: max-width .2s, margin .2s, opacity .2s;
+}
+.help-launcher:focus-visible .help-launcher-text { max-width: 4rem; margin-left: .45rem; opacity: 1; }
+@media (hover: hover) {
+  .help-launcher:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, .28); }
+  .help-launcher:hover .help-launcher-text { max-width: 4rem; margin-left: .45rem; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .help-launcher, .help-launcher-text { transition: none; }
+}
 
 /* Message rows and AI label */
 .bubble-wrap { display: flex; flex-direction: column; gap: .2rem; }

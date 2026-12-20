@@ -29,17 +29,32 @@
 .section-head h2 { font-size: 1.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: -.01em; }
 .text-link { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
-.tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+/* Even rows everywhere: 2 x 3 on phones and tablets, 3 x 2 on desktop */
+.tile-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; }
+@media (min-width: 900px) { .tile-grid { grid-template-columns: repeat(3, 1fr); gap: 1rem; } }
 .tile {
-  aspect-ratio: 4 / 5; border-radius: var(--radius); padding: 1.25rem;
-  display: flex; flex-direction: column; justify-content: flex-end; gap: .25rem;
+  aspect-ratio: 1 / 1; border-radius: var(--radius); padding: 1rem;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: .2rem;
   color: var(--paper); transition: transform .2s; position: relative; overflow: hidden;
 }
+@media (min-width: 900px) { .tile { aspect-ratio: 4 / 3; padding: 1.25rem; } }
 .tile:hover { transform: translateY(-4px); }
-.tile-label { font-size: 1.5rem; font-weight: 900; text-transform: uppercase; }
-.tile-cta { font-size: .9rem; font-weight: 600; opacity: .85; }
+/* The drawing sits in the top right and grows a little on hover */
+.tile-art {
+  position: absolute; top: 6%; right: 6%; width: 56%; height: 56%;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .3)); transition: transform .3s;
+}
+@media (min-width: 900px) { .tile-art { top: 8%; width: 62%; height: 62%; } }
+.tile:hover .tile-art { transform: scale(1.06) rotate(-3deg); }
+.tile-label, .tile-cta { position: relative; }
+.tile-label { font-size: clamp(1.05rem, 4.2vw, 1.5rem); font-weight: 900; text-transform: uppercase; }
+.tile-cta { font-size: .85rem; font-weight: 600; opacity: .85; }
+@media (prefers-reduced-motion: reduce) {
+  .tile, .tile-art { transition: none; }
+  .tile:hover, .tile:hover .tile-art { transform: none; }
+}
 
-/* Placeholder colours: replaced with real photos in Phase 2 */
+/* Tile backgrounds */
 .t1 { background: linear-gradient(160deg, #3b3b3b, #111); }
 .t2 { background: linear-gradient(160deg, #5c5346, #2b2620); }
 .t3 { background: linear-gradient(160deg, #3f4a5a, #1b2230); }

@@ -1,13 +1,18 @@
 import { Link } from "react-router-dom";
+import { ShapeArt } from "../components/ProductImage";
+import { shapeFor } from "../components/productShapes";
+import { COLOURS } from "../data/options";
 import "./Home.css";
 
+// Each tile shows a drawing of that kind of item, in a colour that stands out on the tile
+const art = (category: string, name: string) => shapeFor({ category, name });
 const TILES = [
-  { label: "Hoodies", to: "/shop?category=hoodies", tone: "t1" },
-  { label: "Jumpers", to: "/shop?category=jumpers", tone: "t2" },
-  { label: "Trousers", to: "/shop?category=trousers", tone: "t3" },
-  { label: "T-shirts", to: "/shop?category=t-shirts", tone: "t4" },
-  { label: "Jackets", to: "/shop?category=jackets", tone: "t5" },
-  { label: "Accessories", to: "/shop/accessories", tone: "t6" },
+  { label: "Hoodies", to: "/shop?category=hoodies", tone: "t1", art: art("hoodies", "Hoodie"), hex: COLOURS.lime.hex },
+  { label: "Jumpers", to: "/shop?category=jumpers", tone: "t2", art: art("jumpers", "Jumper"), hex: COLOURS.cream.hex },
+  { label: "Trousers", to: "/shop?category=trousers", tone: "t3", art: art("trousers", "Cargo Trousers"), hex: COLOURS.sand.hex },
+  { label: "T-shirts", to: "/shop?category=t-shirts", tone: "t4", art: art("t-shirts", "Tee"), hex: COLOURS.black.hex },
+  { label: "Jackets", to: "/shop?category=jackets", tone: "t5", art: art("jackets", "Puffer Jacket"), hex: COLOURS.cream.hex },
+  { label: "Accessories", to: "/shop/accessories", tone: "t6", art: art("caps", "Cap"), hex: COLOURS.black.hex },
 ];
 
 const PERKS = ["Free UK delivery over £50", "30-day returns", "Secure checkout (test mode)"];
@@ -50,6 +55,7 @@ export default function Home() {
           {TILES.map((tile) => (
             <li key={tile.label}>
               <Link to={tile.to} className={`tile ${tile.tone}`}>
+                <ShapeArt shape={tile.art} hex={tile.hex} className="tile-art" />
                 <span className="tile-label">{tile.label}</span>
                 <span className="tile-cta">Shop now →</span>
               </Link>
