@@ -100,7 +100,7 @@ test("the account icon leads to sign in, with a separate admin login", async ({ 
   await page.getByRole("link", { name: "Account" }).click();
   // Signed out, /account sends you to the sign-in page
   await expect(page).toHaveURL(/\/sign-in$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Admin login" }).click();
   await expect(page).toHaveURL(/\/admin$/);
 });
@@ -109,7 +109,7 @@ test("the profile page is only shown to signed-in customers", async ({ page }) =
   await page.goto("/account/profile");
   // Signed out: sent to sign in, and brought back to the profile afterwards
   await expect(page).toHaveURL(/\/sign-in\?next=profile$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in", exact: true })).toBeVisible();
 });
 
 test("sign in and create an account are separate pages that link to each other", async ({ page }) => {
@@ -118,7 +118,7 @@ test("sign in and create an account are separate pages that link to each other",
   await expect(page).toHaveTitle(/^Sign in \|/);
   await page.getByRole("link", { name: "Sign up" }).click();
   await expect(page).toHaveURL(/\/sign-up\?next=checkout/);
-  await expect(page.getByRole("heading", { level: 1, name: "Create an account" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Create an account", exact: true })).toBeVisible();
   await expect(page).toHaveTitle(/^Create an account \|/);
   await page.getByRole("link", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/sign-in\?next=checkout/);
